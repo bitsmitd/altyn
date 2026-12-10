@@ -98,6 +98,19 @@ public final class Repos {
 
     public interface SettingRepo extends JpaRepository<AppSetting, String> {}
 
+    public interface SupplyItemRepo extends JpaRepository<SupplyItem, Long> {}
+
+    public interface SupplyOrderRepo extends JpaRepository<SupplyOrder, Long> {
+        List<SupplyOrder> findByPersonIdOrderByIdDesc(String personId);
+        List<SupplyOrder> findByStatusOrderByIdAsc(String status);
+        List<SupplyOrder> findTop30ByStatusInOrderByIdDesc(List<String> status);
+    }
+
+    public interface SupplyWishRepo extends JpaRepository<SupplyWish, Long> {
+        List<SupplyWish> findByPersonId(String personId);
+        List<SupplyWish> findByItemId(Long itemId);
+    }
+
     public interface SheetLinkRepo extends JpaRepository<SheetLink, String> {}
 
     public interface SyncNoteRepo extends JpaRepository<SyncNote, Long> {

@@ -1,26 +1,33 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './mock.css';
 import './app.css';
 import { get, post, session, setSession, ruDate } from './api.js';
-import { Icon, I, Loading, Toasts, useLoad } from './ui.jsx';
+import { Icon, I, Loading, Toasts, toast, useLoad } from './ui.jsx';
 import Settlement from './pages/Settlement.jsx';
 import Rooms from './pages/Rooms.jsx';
 import { Journal, Overview, People } from './pages/Desk.jsx';
-import { MobileApp, Store } from './pages/Mobile.jsx';
+import { MobileApp } from './pages/Mobile.jsx';
+import SupplyPage from './pages/Supply.jsx';
 import Requests from './pages/Requests.jsx';
 import Events from './pages/Events.jsx';
 import Tickets from './pages/Tickets.jsx';
 import Forecast from './pages/Forecast.jsx';
 import Todo from './pages/Todo.jsx';
+import Knowledge from './pages/Knowledge.jsx';
+import ProfilePage from './pages/Profile.jsx';
+import Model3D from './pages/Model3D.jsx';
 import Assistant from './Assistant.jsx';
 import logoWhite from './ds/assets/logo-mono-white.svg';
 import logoBlack from './ds/assets/logo-color-black.svg';
 
+const BOOK = 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z|M5 17a3 3 0 0 1 3-3h11|M9 8h6';
+const BOX = 'M4 8l8-4 8 4v9l-8 4-8-4z|M4 8l8 4 8-4|M12 12v9|M8 6l8 4';
+const CUBE = 'M12 3l8 4.5v9L12 21l-8-4.5v-9z|M12 12l8-4.5|M12 12v9|M12 12L4 7.5';
 const NAV = {
   commandant: [['todo', 'Дела', I.bell], ['settlement', 'Расселение', I.upload], ['rooms', 'Карта комнат', I.grid], ['people', 'Жильцы', I.people],
-    ['forecast', 'Прогноз', I.chart], ['tickets', 'Поломки', I.wrench], ['requests', 'Просьбы', I.send], ['journal', 'Журнал правок', I.log]],
-  manager: [['overview', 'Обзор', I.home], ['events', 'События', I.bell], ['forecast', 'Прогноз', I.chart], ['rooms', 'Карта комнат', I.grid], ['people', 'Жильцы', I.people]],
+    ['forecast', 'Прогноз', I.chart], ['tickets', 'Поломки', I.wrench], ['requests', 'Просьбы', I.send], ['supply', 'Склад', BOX], ['journal', 'Журнал правок', I.log], ['model', '3D-модель', CUBE], ['kb', 'База знаний', BOOK], ['profile', 'Профиль', I.user]],
+  manager: [['overview', 'Обзор', I.home], ['events', 'События', I.bell], ['forecast', 'Прогноз', I.chart], ['rooms', 'Карта комнат', I.grid], ['people', 'Жильцы', I.people], ['supply', 'Склад', BOX], ['model', '3D-модель', CUBE], ['kb', 'База знаний', BOOK], ['profile', 'Профиль', I.user]],
 };
 const ROLE = { commandant: 'Комендант', manager: 'Руководитель' };
 
@@ -38,9 +45,24 @@ function App() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
+  // Правки из Google Таблицы или из файла Excel внесены в базу: комендант видит уведомление на любом экране.
+  const syncSeen = useRef(null);
+  const syncNews = (fo) => {
+    const files = (fo && fo.files) || [], cur = {};
+    files.forEach((f) => { if (f.synced) cur[f.name] = f.synced.at; });
+    const was = syncSeen.current; syncSeen.current = cur;
+    if (!was) return;
+    files.forEach((f) => {
+      if (!f.synced || was[f.name] === f.synced.at) return;
+      const all = [...f.synced.done, ...f.synced.asked];
+      if (!all.length) return;
+      toast((f.google ? 'Google Таблица' : 'Список Excel') + ': ' + all[0] + (all.length > 1 ? ' и ещё ' + (all.length - 1) : '')
+        + (f.synced.asked.length ? '. Нужно решение: откройте «Дела»' : ''), f.synced.asked.length ? 'err' : 'ok', 10000);
+    });
+  };
   const refresh = () => {
     reloadState(); setTick((n) => n + 1);
-    Promise.all([get('/settlement/unresolved'), get('/rooms-stranded'), get('/settlement/folder').catch(() => ({ attention: 0 }))]).then(([u, st, fo]) => setUnres(u.length + st.length + fo.attention)).catch(() => {});
+    Promise.all([get('/settlement/unresolved'), get('/rooms-stranded'), get('/settlement/folder').catch(() => ({ attention: 0 }))]).then(([u, st, fo]) => { setUnres(u.length + st.length + fo.attention); if (me && me.role === 'commandant') syncNews(fo); }).catch(() => {});
     get('/tickets').then((t) => setOpenT(t.filter((x) => x.status === 'NEW').length)).catch(() => {});
     get('/requests').then((r) => setOpenR(r.filter((x) => x.status === 'NEW').length)).catch(() => {});
     if (me && me.role === 'commandant') get('/todo').then((t) => setTodoN(t.count)).catch(() => {});
@@ -50,7 +72,7 @@ function App() {
   useEffect(() => {
     if (!me || me.role !== 'commandant') return undefined;
     const id = setInterval(() => Promise.all([get('/settlement/unresolved'), get('/rooms-stranded'), get('/settlement/folder')])
-      .then(([u, st, fo]) => { setUnres(u.length + st.length + fo.attention); return get('/todo'); }).then((t) => setTodoN(t.count)).catch(() => {}), 10000);
+      .then(([u, st, fo]) => { setUnres(u.length + st.length + fo.attention); syncNews(fo); return get('/todo'); }).then((t) => setTodoN(t.count)).catch(() => {}), 10000);
     return () => clearInterval(id);
   }, [me]);
   const login = (s) => { setSession(s); setMe(s); location.hash = '#/'; };
@@ -58,7 +80,6 @@ function App() {
 
   if (!state) return <div className="login"><Loading error={err} /></div>;
   if (!me || !me.token) return <Login onLogin={login} state={state} />;
-  if (me.role === 'store') return <Store me={me} onExit={exit} />;
   if (!NAV[me.role]) return <MobileApp me={me} onExit={exit} onSession={(s) => { setSession(s); setMe(s); }} />;
 
   const nav = NAV[me.role];
@@ -84,7 +105,7 @@ function App() {
           <button className="side__exit" onClick={exit}><Icon d={I.out} size={16} />Выйти</button>
         </div>
       </aside>
-      <main className="main">
+      <main className="main" key={cur}>
         {cur === 'todo' && <Todo key={'t' + tick} onChanged={refresh} />}
         {cur === 'settlement' && <Settlement state={state} onChanged={refresh} runId={arg ? Number(arg) : null} />}
         {cur === 'rooms' && <Rooms key={'r' + tick} canEdit={edit} />}
@@ -95,6 +116,10 @@ function App() {
         {cur === 'requests' && <Requests onChanged={refresh} />}
         {cur === 'forecast' && <Forecast key={'f' + tick} canEdit={me.role === 'commandant'} />}
         {cur === 'journal' && <Journal state={state} onChanged={refresh} />}
+        {cur === 'model' && <Model3D />}
+        {cur === 'kb' && <Knowledge />}
+        {cur === 'supply' && <SupplyPage />}
+        {cur === 'profile' && <ProfilePage me={me} state={state} onExit={exit} />}
       </main>
       <Assistant canEdit={edit} onChanged={refresh} />
     </div>
@@ -143,4 +168,20 @@ function Login({ onLogin, state }) {
   );
 }
 
-createRoot(document.getElementById('root')).render(<><App /><Toasts /></>);
+/** Если экран упал с ошибкой, показываем сообщение и кнопку возврата, а не белую страницу. */
+class Guard extends React.Component {
+  constructor(p) { super(p); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch(err) { console.error(err); }
+  render() {
+    if (!this.state.err) return this.props.children;
+    return (
+      <div className="login"><div className="login__box">
+        <h1>Экран не открылся</h1>
+        <div className="head__sub" style={{ margin: '12px 0 20px' }}>На этом экране произошла ошибка. Данные не потеряны: откройте экран заново</div>
+        <button className="btn btn--primary btn--block" onClick={() => { location.hash = '#/'; location.reload(); }}>Открыть заново</button>
+      </div></div>);
+  }
+}
+
+createRoot(document.getElementById('root')).render(<><Guard><App /></Guard><Toasts /></>);

@@ -14,6 +14,7 @@ export default function Requests({ onChanged }) {
   const [newOut, setNewOut] = useState('');
   const [permit, setPermit] = useState(false);
   const [say, setSay] = useState({});
+  const telling = useRef(false);
   if (!list) return <Loading />;
   const shown = list.filter((r) => !kind || r.kind === kind);
   // Жилец написал после решения: такая просьба снова требует внимания, хотя и закрыта.
@@ -21,16 +22,15 @@ export default function Requests({ onChanged }) {
   const back = (r) => r.status !== 'NEW' && r.status !== 'CANCELLED' && r.waiting === 'commandant' && r.decidedAt && Date.now() - new Date(r.decidedAt) < 3 * 86400000;
   const open = shown.filter((r) => r.status === 'NEW' || back(r)).sort((a, b) => (b.waiting === 'commandant') - (a.waiting === 'commandant')), closed = shown.filter((r) => r.status !== 'NEW');
   const ASK = { LINEN: 'Что именно нужно: комплект целиком или что-то одно?', CLEAN: 'В какое время вам удобно, чтобы пришли убрать?', STAY: 'На сколько дней и по какой причине?', MOVE: 'Уточните, что именно мешает и в какое время', OTHER: 'Уточните, пожалуйста, подробнее' };
-  const telling = useRef(false);
   const tell = (r) => { if (telling.current) return; telling.current = true; post('/requests/' + r.id + '/say', { text: say[r.id] }).then(() => { toast('Отправлено жильцу. Просьба остаётся открытой'); setSay({ ...say, [r.id]: '' }); reload(); }).catch(fail).finally(() => { telling.current = false; }); };
-  const KINDS = [['', 'Все'], ['MOVE', 'Переселение'], ['LINEN', 'Бельё и постель'], ['CLEAN', 'Уборка'], ['STAY', 'Сроки проживания'], ['OTHER', 'Другое']];
+  const KINDS = [['', 'Все'], ['MOVE', 'Переселение'], ['LINEN', 'Бельё и постель'], ['CLEAN', 'Уборка'], ['STAY', 'Сроки проживания'], ['DATA', 'Данные'], ['OTHER', 'Другое']];
   const waiting = (k) => list.filter((r) => r.status === 'NEW' && (!k || r.kind === k)).length;
-  const finish = () => post('/requests/' + fin.id + '/decide', { done: 'true', answer, ...(permit ? { permit: 'true' } : {}), ...(fin.kind === 'STAY' && newOut && newOut !== fin.plannedOut ? { date: newOut } : {}) }).then(() => { toast('Отмечено: выполнено. Жилец получил сообщение'); setFin(null); setAnswer(''); done(); }).catch(fail);
+  const finish = () => post('/requests/' + fin.id + '/decide', { done: 'true', answer, ...(permit ? { permit: 'true' } : {}), ...(fin.kind === 'STAY' && newOut && newOut !== fin.plannedOut ? { date: newOut } : {}) }).then(() => { toast(fin.kind === 'MOVE' ? 'Просьба закрыта. Жилец получил ваш ответ' : 'Отмечено: выполнено. Жилец получил сообщение'); setFin(null); setAnswer(''); done(); }).catch(fail);
   const done = () => { reload(); onChanged && onChanged(); };
   const approve = (r, bed, why) => post('/requests/' + r.id + '/decide', { bed, ...(why && why.trim() ? { answer: why.trim() } : {}) }).then(() => { toast(r.fio + ' переселён на место ' + bed + ', сообщение отправлено'); done(); });
   const reject = () => post('/requests/' + deny.id + '/decide', { answer }).then(() => { toast('Отказ отправлен жильцу'); setDeny(null); setAnswer(''); done(); }).catch(fail);
   const NAME = { APPROVED: 'Одобрено', REJECTED: 'Отказано', CANCELLED: 'Отозвано жильцом' };
-  const stName = (r) => (r.status === 'APPROVED' && r.kind !== 'MOVE' ? 'Выполнено' : NAME[r.status]);
+  const stName = (r) => (r.status === 'APPROVED' && r.kind !== 'MOVE' ? 'Выполнено' : r.status === 'APPROVED' && !r.toBed ? 'Решено иначе' : NAME[r.status]);
   return (
     <>
       <div className="head"><div><h1>Просьбы жильцов</h1>
@@ -57,6 +57,7 @@ export default function Requests({ onChanged }) {
             {r.audio && <audio className="ticket__au" controls preload="none" src={r.audio} />}
             {r.transcript && <div className="said">«{r.transcript}»<small>расшифровано локальной моделью</small></div>}
             {r.check && <div className={'ticket__two' + (r.checkOk ? '' : ' ticket__two--calm')}>{r.check}</div>}
+            {r.kind === 'DATA' && r.status === 'NEW' && <div className="cap">Справочник сотрудников ведёт отдел кадров: передайте правку туда и напишите жильцу, что сделано. В системе данные обновятся со следующим списком на вахту</div>}
             {r.kind === 'STAY' && r.plannedOut && <div className="cap">Сейчас выезд: <b className="num">{ruDate(r.plannedOut)}</b>. Новую дату можно поставить сразу при выполнении</div>}
             {r.wish && <div className="cap">Хочет: {r.wish}</div>}
             {r.earlier > 0 && <div className="cap">Раньше подавал просьб: {r.earlier}</div>}
@@ -73,7 +74,8 @@ export default function Requests({ onChanged }) {
               <button className="btn btn--outline btn--small" disabled={!(say[r.id] || '').trim()} onClick={() => tell(r)}>Отправить</button></div>
             {!(say[r.id] || '').trim() && r.status === 'NEW' && <button className="hintlink" onClick={() => setSay({ ...say, [r.id]: ASK[r.kind] || ASK.OTHER })}>Подсказка: «{ASK[r.kind] || ASK.OTHER}»</button>}
             {r.status === 'NEW' && <div className="ticket__act">
-              {r.kind === 'MOVE' ? <button className="btn btn--outline btn--small" onClick={() => setPick(r)}>Выбрать другое место</button>
+              {r.kind === 'MOVE' ? <><button className="btn btn--outline btn--small" onClick={() => setPick(r)}>Выбрать другое место</button>
+                <button className="btn btn--outline btn--small" onClick={() => { const th = r.thread || []; const mine = [...th].reverse().find((m) => m.from === 'commandant'); setFin(r); setAnswer(mine ? mine.text : ''); setNewOut(''); setPermit(false); }}>Решено иначе</button></>
                 : <button className="btn btn--primary btn--small" onClick={() => { setFin(r); setAnswer(''); setNewOut(r.plannedOut || ''); setPermit(r.kind === 'LINEN'); }}>{r.kind === 'STAY' ? 'Изменить дату выезда' : 'Выполнено'}</button>}
               <button className="btn btn--outline btn--small" onClick={() => { setDeny(r); setAnswer(''); }}>Отказать</button>
             </div>}
@@ -94,16 +96,16 @@ export default function Requests({ onChanged }) {
           <button className="btn btn--primary" disabled={!answer.trim()} onClick={() => approve(sure.r, sure.o.bed, answer).then(() => { setSure(null); setAnswer(''); }).catch((e) => { fail(e); reload(); })}>Переселить</button></div>
       </Modal>}
       {pick && <BedPicker personId={pick.personId} fio={pick.fio} title="Куда переселить" onClose={() => setPick(null)} onPick={(bed) => approve(pick, bed)} />}
-      {fin && <Modal title="Просьба выполнена" sub={fin.fio + ' · ' + fin.kindName + ' · ' + fin.fromBed} onClose={() => setFin(null)}>
+      {fin && <Modal title={fin.kind === 'MOVE' ? 'Вопрос решён иначе' : 'Просьба выполнена'} sub={fin.fio + ' · ' + fin.kindName + ' · ' + fin.fromBed} onClose={() => setFin(null)}>
         {fin.kind === 'STAY' && fin.plannedOut && <div style={{ marginBottom: 16 }}>
           <div className="cap" style={{ marginBottom: 8 }}>Новая дата выезда. Сейчас: {ruDate(fin.plannedOut)}. Оставьте как есть, если дату менять не нужно</div>
           <input className="inp" type="date" value={newOut} onChange={(e) => setNewOut(e.target.value)} /></div>}
-        <div className="cap" style={{ marginBottom: 8 }}>Жилец получит сообщение с вашим ответом. Если оставить пустым, уйдёт «Просьба выполнена»</div>
-        <input className="inp" autoFocus placeholder="Например: бельё можно забрать на вахте до 20:00" value={answer} onChange={(e) => setAnswer(e.target.value)} />
+        <div className="cap" style={{ marginBottom: 8 }}>{fin.kind === 'MOVE' ? 'Напишите, как решён вопрос: жилец получит этот текст, просьба закроется. Само переселение здесь не выполняется' : 'Жилец получит сообщение с вашим ответом. Если оставить пустым, уйдёт «Просьба выполнена»'}</div>
+        <input className="inp" autoFocus maxLength={400} placeholder={fin.kind === 'MOVE' ? 'Например: поговорили с соседом, ночью обещал не шуметь' : 'Например: бельё можно забрать на вахте до 20:00'} value={answer} onChange={(e) => setAnswer(e.target.value)} />
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
           <button className="btn btn--outline" onClick={() => setFin(null)}>Отмена</button>
-          <button className="btn btn--primary" onClick={finish}>Отметить выполненной</button></div>
-        {fin.kind !== 'STAY' && <label className="chk" style={{ marginTop: 12, order: -1 }}><input type="checkbox" checked={permit} onChange={(e) => setPermit(e.target.checked)} /><span>Выдать разрешение с номером: жилец покажет его на складе</span></label>}
+          <button className="btn btn--primary" disabled={fin.kind === 'MOVE' && !answer.trim()} onClick={finish}>{fin.kind === 'MOVE' ? 'Закрыть просьбу и отправить ответ' : 'Отметить выполненной'}</button></div>
+        {fin.kind !== 'STAY' && fin.kind !== 'MOVE' && <label className="chk" style={{ marginTop: 12, order: -1 }}><input type="checkbox" checked={permit} onChange={(e) => setPermit(e.target.checked)} /><span>Выдать разрешение с номером: жилец покажет его на складе</span></label>}
       </Modal>}
       {deny && <Modal title={deny.kind === 'MOVE' ? 'Отказать в переселении' : 'Отказать в просьбе'} sub={deny.fio + ' · ' + (deny.reasonName || deny.kindName)} onClose={() => setDeny(null)}>
         <div className="cap" style={{ marginBottom: 8 }}>Жилец увидит этот ответ у себя в телефоне</div>

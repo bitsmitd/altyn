@@ -513,6 +513,61 @@ public class Api {
         return extra.forecast(Math.max(1, Math.min(60, days)));
     }
 
+    @org.springframework.beans.factory.annotation.Autowired kg.altyn.camp.service.SupplyService supply;
+
+    // ------------------------------------------------------------ склад: заказ вещей
+
+    /** Действия склада идут по одному: два нажатия подряд не должны одобрить или выдать дважды. */
+    private static final Object SUPPLY_LOCK = new Object();
+
+    /** Жилец: что есть на складе, мои заказы и пожелания. */
+    @GetMapping("/supply")
+    public Map<String, Object> supplyMine(@org.springframework.web.bind.annotation.RequestParam("person") String person) { own(person); return supply.mine(person); }
+
+    @PostMapping("/supply/orders")
+    public Map<String, Object> supplyOrder(@RequestBody Map<String, String> body) { own(body.get("person")); synchronized (SUPPLY_LOCK) { return supply.order(body.get("person"), body.get("item")); } }
+
+    @PostMapping("/supply/wishes")
+    public Map<String, Object> supplyWish(@RequestBody Map<String, String> body) { own(body.get("person")); synchronized (SUPPLY_LOCK) { return supply.wish(body.get("person"), body.get("item"), blank(body.get("name"))); } }
+
+    @PostMapping("/supply/orders/{id}/cancel")
+    public Map<String, Object> supplyCancel(@PathVariable Long id) {
+        kg.altyn.camp.domain.Entities.AuthSession s = me0();
+        synchronized (SUPPLY_LOCK) { return supply.cancel(id, "commandant".equals(s.role) ? null : s.personId); }
+    }
+
+    /** Кладовщик, комендант, руководитель: задачи склада, заказы, остатки, пожелания. */
+    @GetMapping("/supply/desk")
+    public Map<String, Object> supplyDesk() { return supply.desk(); }
+
+    @PostMapping("/supply/orders/{id}/decide")
+    public Map<String, Object> supplyDecide(@PathVariable Long id, @RequestBody Map<String, String> body, @RequestHeader(value = "X-Actor", required = false) String a) {
+        synchronized (SUPPLY_LOCK) { return supply.decide(id, "true".equals(body.get("ok")), blank(body.get("answer")), actor(a)); }
+    }
+
+    @PostMapping("/supply/orders/{id}/issue")
+    public Map<String, Object> supplyIssue(@PathVariable Long id, @RequestHeader(value = "X-Actor", required = false) String a) { synchronized (SUPPLY_LOCK) { return supply.issue(id, actor(a)); } }
+
+    @PostMapping("/supply/stock")
+    public Map<String, Object> supplyStock(@RequestBody Map<String, String> body, @RequestHeader(value = "X-Actor", required = false) String a) {
+        synchronized (SUPPLY_LOCK) { return supply.arrive(body.get("item"), body.get("add"), actor(a)); }
+    }
+
+    @PostMapping("/supply/items")
+    public Map<String, Object> supplyItem(@RequestBody Map<String, String> body, @RequestHeader(value = "X-Actor", required = false) String a) {
+        synchronized (SUPPLY_LOCK) { return supply.addItem(blank(body.get("name")), body.get("stock"), actor(a)); }
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired kg.altyn.camp.service.KnowledgeService knowledge;
+
+    /** База знаний: какие документы в ней лежат. */
+    @GetMapping("/knowledge")
+    public Map<String, Object> knowledge() { return knowledge.info(); }
+
+    /** Вопрос к базе знаний: поиск фрагментов и ответ по ним. В данных лагеря ничего не меняет. */
+    @GetMapping("/knowledge/ask")
+    public Map<String, Object> knowledgeAsk(@org.springframework.web.bind.annotation.RequestParam("q") String q) { return knowledge.ask(q); }
+
     @org.springframework.beans.factory.annotation.Autowired kg.altyn.camp.service.AssistService assist;
 
     @PostMapping("/assistant")

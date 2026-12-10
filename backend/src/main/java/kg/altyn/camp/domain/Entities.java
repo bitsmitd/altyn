@@ -334,6 +334,45 @@ public final class Entities {
         public String doneBy;
     }
 
+    /** Вещь на складе: остаток и признак набора при заезде. */
+    @Entity(name = "SupplyItem") @Table(name = "supply_item")
+    public static class SupplyItem {
+        @Id @GeneratedValue(strategy = GenerationType.IDENTITY) public Long id;
+        public String name;
+        public int stock;
+        /** Набор при заезде: один на проживание, одобрение кладовщика не нужно. */
+        public boolean kit;
+    }
+
+    /** Заказ вещи со склада. status: NEW ждёт кладовщика, APPROVED одобрен и отложен, ISSUED выдан, REJECTED отказ, CANCELLED отменён жильцом. */
+    @Entity(name = "SupplyOrder") @Table(name = "supply_order")
+    public static class SupplyOrder {
+        @Id @GeneratedValue(strategy = GenerationType.IDENTITY) public Long id;
+        public String personId;
+        public String fio;
+        public String bed;
+        public Long itemId;
+        public String itemName;
+        /** Проживание, во время которого сделан заказ: набор при заезде положен один на проживание. */
+        public Long stayId;
+        public String status = "NEW";
+        @Column(length = 400) public String answer;
+        public Instant createdAt;
+        public Instant decidedAt;
+        public String decidedBy;
+        public Instant issuedAt;
+    }
+
+    /** Пожелание «привезите на склад»: вещь из списка, которой сейчас нет, или своя строка. */
+    @Entity(name = "SupplyWish") @Table(name = "supply_wish")
+    public static class SupplyWish {
+        @Id @GeneratedValue(strategy = GenerationType.IDENTITY) public Long id;
+        public String personId;
+        public Long itemId;
+        public String name;
+        public Instant createdAt;
+    }
+
     /** Настройки (например, текущая дата системы). */
     @Entity(name = "AppSetting") @Table(name = "app_setting")
     public static class AppSetting {

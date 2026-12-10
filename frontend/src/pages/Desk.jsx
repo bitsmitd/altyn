@@ -97,6 +97,8 @@ export function Journal({ state, onChanged }) {
           )}
         </div>
       </div>
+      <Sec>ИИ в системе</Sec>
+      <AiInfo state={state} />
       <Sec>Служебное</Sec>
       <div className="card">
         <div className="row row--wrap">
@@ -383,4 +385,56 @@ function NewPerson({ onClose, onDone }) {
       </div>
     </Modal>
   );
+}
+
+/** Где в системе работает ИИ, почему он может не отвечать и как его подключить. Проверка ничего не создаёт и не меняет. */
+function AiInfo({ state }) {
+  const [res, setRes] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const check = () => {
+    setBusy(true); const t0 = Date.now();
+    post('/worker/understand', { person: '0', text: 'сосед курит в комнате, дышать нечем' })
+      .then((r) => setRes({ ok: r && r.by === 'ai', sec: ((Date.now() - t0) / 1000).toFixed(1) }))
+      .catch((e) => setRes({ ok: false, sec: ((Date.now() - t0) / 1000).toFixed(1), err: e.message })).finally(() => setBusy(false));
+  };
+  const tag = (yes, a, b) => <span className={'badge badge--' + (yes ? 'norma' : 'neutral badge--plain')}>{yes ? a : b}</span>;
+  return (
+    <div className="card">
+      <div className="list">
+        <div className="row row--wrap"><div><div className="aa-body-medium">Расселение по спискам</div>
+          <div className="cap" style={{ marginTop: 4 }}>Людей по местам распределяют правила, а не ИИ: результат одинаковый при каждом запуске, каждое решение можно объяснить, интернет не нужен</div></div>
+          <span className="badge badge--norma">правила, работает всегда</span></div>
+        <div className="row row--wrap"><div><div className="aa-body-medium">Помощник коменданта и фразы жильца «своими словами»</div>
+          <div className="cap" style={{ marginTop: 4 }}>{state.assistAi ? 'Свободную фразу разбирает модель Gemini, команду проверяют правила, данные меняются только после подтверждения человеком'
+            : 'Сейчас работают по ключевым словам: понимают типовые команды и фразы, незнакомую формулировку просят уточнить'}</div></div>
+          {tag(state.assistAi, 'ИИ подключён', 'без ИИ, по ключевым словам')}</div>
+        <div className="row row--wrap"><div><div className="aa-body-medium">Совет по фото поломки</div>
+          <div className="cap" style={{ marginTop: 4 }}>{state.photoAi ? 'Модель подсказывает вид работ по фото, решение о службе остаётся за комендантом' : 'Сейчас вид работ жилец выбирает сам, служба определяется по правилам'}</div></div>
+          {tag(state.photoAi, 'ИИ подключён', 'без ИИ')}</div>
+        <div className="row row--wrap"><div><div className="aa-body-medium">База знаний: ответы по документам</div>
+          <div className="cap" style={{ marginTop: 4 }}>{state.assistAi ? 'Поиск находит фрагменты документов без интернета, модель отвечает только по ним и называет источник'
+            : 'Сейчас работает поиск по документам: показывается найденный фрагмент слово в слово, без пересказа'}</div></div>
+          {tag(state.assistAi, 'ИИ подключён', 'без ИИ, поиск по словам')}</div>
+      </div>
+      <div className="aa-body-medium" style={{ marginTop: 20 }}>Почему ИИ может не работать</div>
+      <ul className="asst__why">
+        <li>Ключ не задан: в файле <b>.env</b> нет строки <b>GEMINI_API_KEY</b>. Сейчас ключ {state.assistAi ? 'задан' : 'не задан'}</li>
+        <li>Нет интернета: модель работает в облаке, в закрытой сети без выхода наружу она недоступна</li>
+        <li>Ключ отозван или исчерпан лимит запросов</li>
+        <li>В любом из этих случаев система не останавливается: расселение, спорт, заявки и помощник по ключевым словам работают как обычно</li>
+      </ul>
+      <div className="aa-body-medium" style={{ marginTop: 12 }}>Как подключить</div>
+      <ol className="nextlist">
+        <li>Получите ключ Gemini в Google AI Studio (aistudio.google.com)</li>
+        <li>Рядом с файлом docker-compose.yml создайте файл .env со строкой GEMINI_API_KEY=ваш_ключ. Образец — файл .env.example</li>
+        <li>Перезапустите систему командой docker compose up -d. Данные при этом сохраняются</li>
+        <li>Нажмите «Проверить ИИ сейчас»</li>
+      </ol>
+      <div className="row row--wrap" style={{ marginTop: 12 }}>
+        <div className="cap">{!res ? 'Проверка отправляет модели одну пробную фразу. В данных ничего не создаётся и не меняется'
+          : res.ok ? <b>ИИ ответил за {res.sec} с: подключён и работает</b>
+          : <b>ИИ не ответил ({res.sec} с). {state.assistAi ? 'Ключ задан, значит нет интернета, ключ недействителен или исчерпан лимит' : 'Ключ не задан'}. Система работает по правилам</b>}</div>
+        <button className="btn btn--outline btn--small" disabled={busy} onClick={check}>{busy ? 'Проверяю…' : 'Проверить ИИ сейчас'}</button>
+      </div>
+    </div>);
 }

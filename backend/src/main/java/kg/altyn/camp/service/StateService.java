@@ -30,6 +30,9 @@ public class StateService {
     final SportObjectRepo sportObjects; final SportSlotRepo sportSlots; final SportSessionRepo sportSessions;
     final SportBookingRepo sportBookings; final RunRepo runs; final TicketRepo tickets;
     @org.springframework.beans.factory.annotation.Autowired MoveRequestRepo moveRequests;
+    @org.springframework.beans.factory.annotation.Autowired SupplyItemRepo supplyItems;
+    @org.springframework.beans.factory.annotation.Autowired SupplyOrderRepo supplyOrders;
+    @org.springframework.beans.factory.annotation.Autowired SupplyWishRepo supplyWishes;
     final TransactionTemplate tx;
 
     @Value("${app.data-dir}") String dataDir;
@@ -144,6 +147,8 @@ public class StateService {
         sportBookings.deleteAllInBatch(); sportSessions.deleteAllInBatch(); sportSlots.deleteAllInBatch(); sportObjects.deleteAllInBatch();
         tickets.deleteAllInBatch();
         moveRequests.deleteAllInBatch();
+        // Склад: заказы, пожелания и остатки возвращаются к исходным (список вещей создаётся заново при первом обращении).
+        supplyWishes.deleteAllInBatch(); supplyOrders.deleteAllInBatch(); supplyItems.deleteAllInBatch();
         notifications.deleteAllInBatch(); audit.deleteAllInBatch(); runs.deleteAllInBatch(); stays.deleteAllInBatch();
         bookings.deleteAllInBatch(); employees.deleteAllInBatch(); beds.deleteAllInBatch(); rooms.deleteAllInBatch();
         settings.deleteAllInBatch();

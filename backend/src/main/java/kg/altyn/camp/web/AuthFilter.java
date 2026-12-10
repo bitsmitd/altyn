@@ -72,7 +72,9 @@ public class AuthFilter implements Filter {
                 return get || p.equals("/assistant");
             case "store":
                 // Кладовщик только проверяет номер разрешения и отмечает выдачу.
-                return get ? p.equals("/permits") || p.matches("/permits/[^/]+") : p.matches("/permits/[^/]+/use");
+                // Склад: одобряет заказы жильцов, выдаёт, ведёт остатки.
+                return get ? p.equals("/permits") || p.matches("/permits/[^/]+") || p.equals("/supply/desk")
+                        : p.matches("/permits/[^/]+/use") || p.matches("/supply/orders/\\d+/(decide|issue)") || p.equals("/supply/stock") || p.equals("/supply/items");
             case "instructor":
                 if (p.equals("/sport/instructor")) return s.name != null && s.name.equals(req.getParameter("name"));
                 return p.equals("/sport/session") || p.equals("/sport/attendance") || p.equals("/sport/walkin") || (get && p.equals("/sport/candidates"));
@@ -83,8 +85,9 @@ public class AuthFilter implements Filter {
                 String own = s.personId;
                 if (own == null) return false;
                 if (get && p.equals("/people/" + own)) return true;
-                if (get && (p.equals("/sport/schedule") || p.equals("/sport/my") || p.equals("/tickets") || p.equals("/requests/my") || p.equals("/worker/home"))) return own.equals(req.getParameter("person"));
+                if (get && (p.equals("/sport/schedule") || p.equals("/sport/my") || p.equals("/tickets") || p.equals("/requests/my") || p.equals("/worker/home") || p.equals("/supply"))) return own.equals(req.getParameter("person"));
                 // Чьи это запись, заявка и просьба, проверяется в самих запросах: человек действует только за себя.
+                if (!get && (p.equals("/supply/orders") || p.equals("/supply/wishes") || p.matches("/supply/orders/\\d+/cancel"))) return true;
                 return !get && (p.equals("/sport/book") || p.equals("/sport/cancel") || p.equals("/tickets") || p.equals("/requests")
                         || p.equals("/sport/wait") || p.equals("/sport/unwait") || p.matches("/tickets/\\d+/remind")
                         || p.equals("/worker/note") || p.equals("/worker/note/seen") || p.equals("/worker/arrived") || p.equals("/worker/leaving") || p.equals("/worker/understand")

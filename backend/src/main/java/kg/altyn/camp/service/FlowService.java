@@ -56,6 +56,7 @@ public class FlowService {
         KINDS.put("LINEN", "Бельё и постель");
         KINDS.put("CLEAN", "Уборка в комнате");
         KINDS.put("STAY", "Сроки проживания");
+        KINDS.put("DATA", "Исправление данных");
         KINDS.put("OTHER", "Другое");
     }
 
@@ -365,21 +366,24 @@ public class FlowService {
 
     /** Просьба не про переселение: бельё, уборка, сроки, другое. Лимита нет, но по одному виду — одна открытая просьба. */
     private Map<String, Object> createOther(String person, String kind, String text, String audio) {
-        Stay st = state.stays.findFirstByPersonIdAndActualOutIsNull(person)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Сейчас вы не проживаете в лагере"));
+        Stay st = state.stays.findFirstByPersonIdAndActualOutIsNull(person).orElse(null);
+        // Исправить свои данные можно и не проживая в лагере: ошибка в справочнике от заселения не зависит.
+        if (st == null && !"DATA".equals(kind)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Сейчас вы не проживаете в лагере");
+        String fio = st != null ? st.fio : state.employees.findById(person).map(x -> x.fio).orElse(person);
+        String bed = st != null ? st.bedCode : "не проживает";
         for (MoveRequest x : requests.findByPersonIdOrderByIdDesc(person))
             if ("NEW".equals(x.status) && kind.equals(kindOf(x)))
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Такая просьба уже отправлена, комендант ещё не ответил. Её можно изменить");
         boolean voice = okAudio(audio);
-        if (("OTHER".equals(kind) || "STAY".equals(kind)) && text == null && !voice) throw bad("Напишите или скажите голосом, что нужно");
+        if (("OTHER".equals(kind) || "STAY".equals(kind) || "DATA".equals(kind)) && text == null && !voice) throw bad("Напишите или скажите голосом, что нужно");
         MoveRequest r = new MoveRequest();
-        r.personId = person; r.fio = st.fio; r.fromBed = st.bedCode; r.kind = kind;
+        r.personId = person; r.fio = fio; r.fromBed = bed; r.kind = kind;
         r.text = text == null ? null : text.length() > 500 ? text.substring(0, 500) : text;
         r.createdAt = Instant.now();
         if (voice) r.audio = audio;
         requests.save(r);
         if (r.audio != null) transcribeRequest(r.id);
-        state.log(st.fio, title(r), "№" + r.id + ", место " + st.bedCode + (r.text != null ? ". " + r.text : "") + (r.audio != null ? ". С голосовым" : ""));
+        state.log(fio, title(r), "№" + r.id + ", место " + bed + (r.text != null ? ". " + r.text : "") + (r.audio != null ? ". С голосовым" : ""));
         return view(r, false);
     }
 
@@ -557,6 +561,18 @@ public class FlowService {
                 state.notify(r.personId, "По вашей просьбе (" + what + ") отказано. " + answer);
             }
             requests.save(r);
+            return view(r, false);
+        }
+        if (done && bed == null) {
+            // Вопрос решён иначе: поговорили с соседом, человека переселили через карту комнат, сосед уехал.
+            // Просьба закрывается с объяснением, само переселение здесь не выполняется.
+            if (answer == null) throw bad("Напишите, как решён вопрос: жилец увидит ответ");
+            r.status = "APPROVED";
+            String now = state.stays.findFirstByPersonIdAndActualOutIsNull(r.personId).map(s -> s.bedCode).orElse(null);
+            if (now != null && !now.equals(r.fromBed)) r.toBed = now;
+            requests.save(r);
+            state.log(actor, "Просьба о переселении решена иначе", "№" + r.id + ", " + r.fio + ", " + r.fromBed + (r.toBed != null ? " → " + r.toBed : "") + ". Ответ: " + answer);
+            state.notify(r.personId, "Ваша просьба о переселении решена. " + answer);
             return view(r, false);
         }
         if (bed != null) {

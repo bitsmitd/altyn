@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Kern from './Kern.jsx';
 import { get, post, shiftName } from './api.js';
 
 /** Загрузка данных с сервера: [данные, перезагрузить, ошибка]. */
@@ -18,7 +19,7 @@ export function useLoad(fn, deps) {
 
 // ---- сообщения ----
 let pushToast = () => {};
-export const toast = (text, kind) => pushToast({ text, kind: kind || 'ok', id: Date.now() + Math.random() });
+export const toast = (text, kind, ms) => pushToast({ text, kind: kind || 'ok', ms, id: Date.now() + Math.random() });
 export const fail = (e) => toast(e.message || String(e), 'err');
 
 export function Toasts() {
@@ -26,7 +27,7 @@ export function Toasts() {
   useEffect(() => {
     pushToast = (t) => {
       setItems((x) => [...x, t]);
-      setTimeout(() => setItems((x) => x.filter((i) => i.id !== t.id)), t.kind === 'err' ? 7000 : 3500);
+      setTimeout(() => setItems((x) => x.filter((i) => i.id !== t.id)), t.ms || (t.kind === 'err' ? 7000 : 3500));
     };
   }, []);
   return (
@@ -215,7 +216,8 @@ export function PersonCard({ id, onClose, onChanged, canEdit }) {
   const act = async (bed) => {
     const r = await post(p.stay ? '/stays/move' : '/stays/place', { personId: id, bed });
     toast((p.stay ? 'Переселён на место ' : 'Заселён на место ') + r.bed + (r.violations && r.violations.length ? '. Отступления: ' + r.violations.join('; ') : ''));
-    await reload(); onChanged && onChanged();
+    // После переселения или заселения карточка закрывается: итог виден в сообщении внизу экрана.
+    onChanged && onChanged(); onClose && onClose();
   };
   const askOut = () => { setReason(''); setComment(''); setOut(pre); };
   const checkout = async () => {
@@ -243,6 +245,7 @@ export function PersonCard({ id, onClose, onChanged, canEdit }) {
         {p.partner && <div><span className="cap">Сменщик</span><b>{p.partner.fio || p.partner.tab}{p.partner.here ? ' (на вахте)' : ''}</b></div>}
         {p.roommates && p.roommates.length > 0 && <div><span className="cap">Соседи</span><b>{p.roommates.map((m) => m.fio).join(', ')}</b></div>}
       </div>
+      {e && <Kern tab={e.tab} />}
       <div className="grp"><span>История проживания</span></div>
       {p.history.length === 0 ? <Empty>Записей нет</Empty> : (
         <table className="tbl"><thead><tr><th>Место</th><th>Заезд</th><th>Выезд</th><th>Основание</th></tr></thead><tbody>

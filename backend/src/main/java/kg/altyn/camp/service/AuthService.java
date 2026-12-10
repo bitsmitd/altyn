@@ -40,7 +40,7 @@ public class AuthService {
         // По совпадению ФИО не связываем: в лагере есть однофамильцы-тёзки (инструктор и машинист с одним ФИО — разные люди).
         // Окно жильца инструктор получает только после ручной привязки своего табельного номера.
         Employee e = s.personId == null ? null : state.employees.findById(s.personId).orElse(null);
-        if ("instructor".equals(s.role) && e != null) roles.add("worker");
+        if (("instructor".equals(s.role) || "store".equals(s.role)) && e != null) roles.add("worker");
         // Окно службы — только у вахтовика: у инструктора работа другая, даже если однофамилец числится в службе.
         if (e != null && "worker".equals(s.role)) {
             s.service = flow.serviceOf(e);
@@ -51,7 +51,7 @@ public class AuthService {
 
     /** Инструктор привязывает свой табельный номер: после этого у него появляется и окно жильца. */
     public Map<String, Object> link(AuthSession s, String tab, String password) {
-        if (!"instructor".equals(s.role)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Привязка нужна только инструктору");
+        if (!"instructor".equals(s.role) && !"store".equals(s.role)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Привязка нужна только инструктору и кладовщику");
         String t = tab == null ? "" : tab.trim();
         Employee e = state.employees.findById(t).orElse(null);
         if (e == null || password == null || !password.equals(e.tab)) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Неверный табельный номер или пароль");

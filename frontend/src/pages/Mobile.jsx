@@ -3,6 +3,11 @@ import { useLang } from '../i18n.js';
 import { get, post, addDays, enc, ruDate, ruDay, ruTime, shiftName, weekDay } from '../api.js';
 import { Empty, Icon, I, Loading, fail, toast, useLoad } from '../ui.jsx';
 import logo from '../ds/assets/logo-color-black.svg';
+import Kern from '../Kern.jsx';
+import { ProfileHead, RoleProfile } from './Profile.jsx';
+import { SupplyCard, StoreStock, StoreTasks } from './Supply.jsx';
+
+const CHAT = 'M4 5h16v11H10l-5 4v-4H4z|M8 9h8|M8 12h5';
 
 /** Переключатель окон для человека с несколькими ролями: жильё, занятия, заявки службы. */
 const Win = React.createContext(null);
@@ -60,36 +65,62 @@ export function Worker({ me, onExit }) {
   const e = p.employee || {};
   const waiting = (tickets || []).filter((x) => x.status === 'DONE' && x.confirmed == null).length;
   const asked = ((asks && asks.list) || []).filter((r) => r.waiting === 'worker').length;
-  const nav = [['home', t('home'), I.home, news.length + asked + (wh && wh.noteForMe ? 1 : 0)], ['sport', t('sport'), I.sport], ['ticket', t('ticket'), I.wrench, waiting], ['profile', t('profile'), I.user]];
+  const nav = [['home', t('home'), I.home, news.length + asked + (wh && wh.noteForMe ? 1 : 0)], ['sport', t('sport'), I.sport], ['ticket', t('ticket'), I.wrench, waiting], ['chat', t('chat'), CHAT, asked], ['profile', t('profile'), I.user]];
   return (
-    <Shell title={tab === 'home' ? e.fio || me.name : tab === 'sport' ? t('sport') : tab === 'profile' ? t('profile') : t('whatBroke')}
-      sub={tab === 'home' ? [e.department, e.position].filter(Boolean).join(' · ') || t('tab') + ' ' + me.id : tab === 'sport' ? t('sportSub') : tab === 'profile' ? null : t('pickKind')}
+    <Shell title={tab === 'home' ? e.fio || me.name : tab === 'sport' ? t('sport') : tab === 'profile' ? t('profile') : tab === 'chat' ? t('chat') : t('whatBroke')}
+      sub={tab === 'home' ? [e.department, e.position].filter(Boolean).join(' · ') || t('tab') + ' ' + me.id : tab === 'sport' ? t('sportSub') : tab === 'profile' ? null : tab === 'chat' ? t('chatSub') : t('pickKind')}
       nav={nav} tab={tab} setTab={setTab}>
       {tab === 'home' && <div className="who"><span>{t('tab')} <b className="num">{me.id}</b></span>{e.shift && <span>{t(e.shift)} {t('shift').toLowerCase()}</span>}{e.camp && <span>{e.camp}</span>}{e.crew && <span>{t('crew')}: {e.crew}</span>}{(me.roles || []).includes('service') && me.service && me.service !== e.department && <span>{me.service}</span>}</div>}
       {tab === 'home' && <Home news={news} markSeen={markSeen} lang={lang} p={p} t={t} my={my} me={me} wh={wh} reloadWh={reloadWh} reloadAsks={reloadAsks} moveOpen={((asks && asks.list) || []).some((r) => r.status === 'NEW' && r.kind === 'MOVE')} onChanged={() => { reloadMy(); reloadP(); }} onTicket={() => { reloadT(); reloadP(); }} goTicket={() => setTab('ticket')} goSport={() => setTab('sport')} />}
       {tab === 'sport' && <Sport me={me} onChanged={reloadMy} t={t} />}
-      {tab === 'profile' && <><MoveAsk me={me} t={t} p={p} goTicket={() => setTab('ticket')} mode="profile" reloadAsks={reloadAsks} /><Profile me={me} e={e} t={t} lang={lang} setLang={setLang} onExit={onExit} /></>}
+      {tab === 'chat' && <MoveAsk me={me} t={t} p={p} goTicket={() => setTab('ticket')} mode="profile" reloadAsks={reloadAsks} />}
+      {tab === 'profile' && <><Profile me={me} e={e} t={t} lang={lang} setLang={setLang} onExit={onExit} reloadAsks={reloadAsks} /></>}
       {tab === 'ticket' && <TicketTab me={me} p={p} t={t} tickets={tickets} reload={() => { reloadT(); reloadP(); }} />}
     </Shell>
   );
 }
 
 /** Профиль: кто я, язык приложения, выход. Язык выбирается здесь, чтобы не занимать место на рабочих экранах. */
-function Profile({ me, e, t, lang, setLang, onExit }) {
+function Profile({ me, e, t, lang, setLang, onExit, reloadAsks }) {
+  const [fix, setFix] = useState(null);
+  const [busy, setBusy] = useState(false);
+  // Бланк исправления: что записано сейчас и как должно быть. Комендант читает по-русски, поэтому текст просьбы собирается на русском.
+  const FIELDS = [['fio', t('fioLabel'), 'ФИО', e.fio || me.name], ['department', t('department'), 'Подразделение', e.department], ['position', t('position'), 'Должность', e.position],
+    ['shift', t('shift'), 'Смена', e.shift ? t(e.shift) : ''], ['camp', t('camp'), 'Лагерь', e.camp], ['other', t('fixOther'), 'Другое', '']];
+  const sendFix = () => {
+    const f = FIELDS.find((x) => x[0] === fix.field); if (!f || !fix.value.trim() || busy) return;
+    const text = (f[0] === 'other' ? 'Исправить данные: ' + fix.value.trim() : 'Исправить «' + f[2] + '»: сейчас «' + (f[3] || 'не указано') + '», должно быть «' + fix.value.trim() + '»')
+      + (fix.note.trim() ? '. Пояснение: ' + fix.note.trim() : '');
+    setBusy(true);
+    post('/requests', { person: me.id, kind: 'DATA', text }).then(() => { toast(t('fixSent')); setFix(null); reloadAsks && reloadAsks(); }).catch(fail).finally(() => setBusy(false));
+  };
+  const cur = fix && FIELDS.find((x) => x[0] === fix.field);
   return (
     <>
       <div className="slot">
-        <div className="cap">{t('account')}</div>
-        <div className="list">
+        <ProfileHead name={e.fio || me.name} role={e.position || t('role_worker')} sub={e.department} />
+        <div className="list" style={{ marginTop: 12 }}>
           <div className="row"><span className="muted">{t('tab')}</span><b className="num">{me.id}</b></div>
-          <div className="row"><span className="muted">{t('fioLabel')}</span><b style={{ textAlign: 'right' }}>{e.fio || me.name}</b></div>
-          <div className="row"><span className="muted">{t('department')}</span><b style={{ textAlign: 'right' }}>{e.department || '—'}</b></div>
-          {e.position && <div className="row"><span className="muted">{t('position')}</span><b style={{ textAlign: 'right' }}>{e.position}</b></div>}
           {e.crew && <div className="row"><span className="muted">{t('crew')}</span><b>{e.crew}</b></div>}
           <div className="row"><span className="muted">{t('camp')}</span><b>{e.camp || '—'}</b></div>
           {e.shift && <div className="row"><span className="muted">{t('shift')}</span><b>{t(e.shift)}</b></div>}
         </div>
+        <button className="btn btn--outline btn--block prof__fix" onClick={() => setFix({ field: 'fio', value: '', note: '' })}>{t('fixAsk')}</button>
       </div>
+      <div className="slot"><Kern tab={me.id} lang={lang} /></div>
+      {fix && <div className="sheet" onClick={(ev) => ev.target === ev.currentTarget && setFix(null)}><div className="sheet__box sheet__box--tall">
+        <h3>{t('fixTitle')}</h3>
+        <div className="cap">{t('fixWho')}</div>
+        <div className="reasons2" style={{ margin: '12px 0' }}>{FIELDS.map(([k, n]) => (
+          <button key={k} className={'tab' + (fix.field === k ? ' tab--on' : '')} onClick={() => setFix({ ...fix, field: k })}>{n}</button>))}</div>
+        {cur && cur[0] !== 'other' && <div className="list" style={{ marginBottom: 12 }}><div className="row"><span className="muted">{t('fixNow')}</span><b style={{ textAlign: 'right' }}>{cur[3] || t('fixEmpty')}</b></div></div>}
+        <input className="inp" maxLength={160} placeholder={t('fixNew')} value={fix.value} onChange={(ev) => setFix({ ...fix, value: ev.target.value })} />
+        <input className="inp" style={{ marginTop: 8 }} maxLength={200} placeholder={t('fixNote')} value={fix.note} onChange={(ev) => setFix({ ...fix, note: ev.target.value })} />
+        <div className="sheet__foot">
+          <button className="btn btn--primary btn--block" disabled={busy || !fix.value.trim()} onClick={sendFix}>{t('fixSend')}</button>
+          <button className="btn btn--outline btn--block" onClick={() => setFix(null)}>{t('cancel')}</button>
+        </div>
+      </div></div>}
       <div className="slot">
         <div className="cap">{t('language')}</div>
         <div className="langs">{[['ky', 'Кыргызча'], ['ru', 'Русский'], ['en', 'English']].map(([k, n]) => (
@@ -210,6 +241,7 @@ function Home({ p, t, my, me, onChanged, goTicket, goSport, lang, news = [], mar
           : <button className="btn btn--outline btn--block" onClick={() => setNoisy(true)}>{t('noisyBtn')}</button>)}
       </div>}
       {s && <MoveAsk key={askKey} me={me} t={t} p={p} goTicket={goTicket} skip={news.map((r) => r.id)} reloadAsks={reloadAsks} onTicket={onTicket} />}
+      {s && <SupplyCard me={me} t={t} lang={lang} />}
       <div className="slot">
         <div className="cap">{t('myBookings')}</div>
         {up.length === 0 ? <div className="cap" style={{ marginTop: 8 }}>{t('noBookings')}</div> : (
@@ -265,7 +297,10 @@ const Permit = ({ r, t, title }) => (r.permit ? (
   </div>) : null);
 
 /** Склад: кладовщик вводит номер разрешения с экрана жильца, видит, кому и на что оно выдано, и отмечает выдачу. */
-export function Store({ me, onExit }) {
+export function Store({ me, onExit, onSession }) {
+  const [tab, setTab] = useState('todo');
+  const [desk, reloadDesk, deskErr] = useLoad(() => get('/supply/desk'), []);
+  useEffect(() => { const id = setInterval(() => { reloadDesk(); reload(); }, 20000); return () => clearInterval(id); }, []);
   const [no, setNo] = useState('');
   const [found, setFound] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -274,7 +309,14 @@ export function Store({ me, onExit }) {
   const give = () => { if (busy) return; setBusy(true); post('/permits/' + enc(found.permit) + '/use').then((r) => { setFound(r); toast('Отмечено: выдано. Жилец получил сообщение'); reload(); }).catch((e) => { fail(e); reload(); }).finally(() => setBusy(false)); };
   const wait = (list || []).filter((x) => !x.usedAt).length;
   return (
-    <Shell title="Склад" sub={me.name + ' · проверка разрешений коменданта'} onExit={onExit} noWin>
+    <Shell title={TITLE[tab]} sub={SUB[tab] ? me.name + ' · ' + SUB[tab] : null} onExit={onExit}
+      nav={[['todo', 'Задачи', I.bell, desk ? desk.todo.approve + desk.todo.issue : 0], ['work', 'Выдача', I.grid, wait], ['stock', 'Остатки', I.chart, desk ? desk.todo.wishes : 0], ['profile', 'Профиль', I.user]]} tab={tab} setTab={setTab}>
+      {tab === 'todo' && (!desk ? <Loading error={deskErr} /> : <StoreTasks d={desk} reload={reloadDesk} permits={wait} goIssue={() => setTab('work')} goStock={() => setTab('stock')} />)}
+      {tab === 'stock' && (!desk ? <Loading error={deskErr} /> : <StoreStock d={desk} reload={reloadDesk} />)}
+      {tab === 'profile' && <RoleProfile name={me.name} role="Кладовщик" rows={[['Логин', me.login], ['Роль', 'Кладовщик'], ['Табельный номер', me.id]]}
+        can={['Одобрять заказы жильцов или отказывать с причиной', 'Выдавать вещи по заказу и по разрешению коменданта', 'Вести остатки, вносить завоз и добавлять вещи в список', 'Расселение и данные жильцов этой роли недоступны']} onExit={onExit}>
+        {!me.id && onSession && <LinkTab onSession={onSession} other="Склад" />}</RoleProfile>}
+      {tab === 'work' && <>
       <div className="slot">
         <div className="cap">Номер разрешения с экрана жильца</div>
         <input className="inp num" inputMode="numeric" placeholder="0012-345" value={no} onChange={(e) => setNo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && no.replace(/\D/g, '').length >= 4 && check()} />
@@ -298,9 +340,13 @@ export function Store({ me, onExit }) {
               <span><b className="num" style={{ fontWeight: 500 }}>№ {x.permit}</b> · {x.kindName}<br /><span className="cap">{x.fio} · <span className="num">{ruTime(x.decidedAt)}</span></span></span>
               <span className={'badge badge--' + (x.usedAt ? 'neutral badge--plain' : 'pending')}>{x.usedAt ? 'выдано' : 'ждёт'}</span></button>))}</div>)}
       </div>
+      </>}
     </Shell>
   );
 }
+
+const TITLE = { todo: 'Задачи', work: 'Выдача', stock: 'Остатки', profile: 'Профиль' };
+const SUB = { todo: 'что сделать сейчас', work: 'проверка разрешений коменданта', stock: 'что есть на складе' };
 
 /** Переписка по просьбе: комендант уточняет, жилец отвечает. */
 function AskThread({ r, t, reload }) {
@@ -479,7 +525,7 @@ function MoveAsk({ me, t, p, goTicket, mode = 'home', skip = [], reloadAsks, onT
         <button className={'btn btn--small ' + (sureCancel === cur.id ? 'btn--inverted' : 'btn--outline')} onClick={() => cancel(cur)}>{sureCancel === cur.id ? t('askCancelSure') : t('askCancel')}</button></div>
     </div>))}
     {fresh && <div className={'slot slot--ask' + (fresh.status === 'APPROVED' ? ' slot--mine' : '')}>
-      <div className="row"><span><span className="cap">{t('askTitle')}</span><br /><b style={{ fontWeight: 500 }}>{fresh.status === 'APPROVED' && fresh.kind === 'MOVE' ? t('newPlace') + ': ' + fresh.toBed : name(fresh)}</b></span>{badge(fresh)}</div>
+      <div className="row"><span><span className="cap">{t('askTitle')}</span><br /><b style={{ fontWeight: 500 }}>{fresh.status === 'APPROVED' && fresh.kind === 'MOVE' && fresh.toBed ? t('newPlace') + ': ' + fresh.toBed : name(fresh)}</b></span>{badge(fresh)}</div>
       {fresh.answer && <div className="aa-body-sm"><b style={{ fontWeight: 500 }}>{t('answer')}:</b> {fresh.answer}</div>}
       <Permit r={fresh} t={t} title={name(fresh)} />
       <AskThread r={fresh} t={t} reload={reload} />
@@ -724,7 +770,7 @@ function TicketTab({ me, p, t, tickets, reload }) {
 
 /** Инструктор: занятия на день и отметка пришедших. */
 /** Инструктор, который сам живёт в лагере, привязывает свой табельный номер — и получает окно жильца. */
-function LinkTab({ onSession }) {
+function LinkTab({ onSession, other = 'Занятия' }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState('');
   const [pass, setPass] = useState('');
@@ -732,7 +778,7 @@ function LinkTab({ onSession }) {
   if (!open) return <button className="btn btn--outline btn--block" onClick={() => setOpen(true)}>Я живу в лагере: привязать табельный номер</button>;
   return (
     <div className="slot askform">
-      <div className="cap">После привязки вверху появится переключатель: «Жильё» и «Занятия». Вход остаётся один</div>
+      <div className="cap">После привязки вверху появится переключатель: «Жильё» и «{other}». Вход остаётся один</div>
       <input className="inp" placeholder="Табельный номер" value={tab} onChange={(e) => setTab(e.target.value)} />
       <input className="inp" type="password" placeholder="Пароль вахтовика" value={pass} onChange={(e) => setPass(e.target.value)} />
       <button className="btn btn--primary btn--block" disabled={!tab || !pass} onClick={go}>Привязать</button>
@@ -742,6 +788,7 @@ function LinkTab({ onSession }) {
 
 /** Работник службы: заявки, переданные его службе. Берёт в работу и отмечает, что сделано. */
 export function ServiceDesk({ me, onExit }) {
+  const [tab, setTab] = useState('work');
   const [lang, setLang, t] = useLang();
   const [data, reload, err] = useLoad(() => get('/service/tickets'), []);
   const [big, setBig] = useState(null);
@@ -783,11 +830,15 @@ export function ServiceDesk({ me, onExit }) {
       {x.status === 'DONE' && <div className="cap">{x.confirmed === true ? t('svc_ok') : t('svc_waitAns')}</div>}
     </div>);
   return (
-    <Shell title={t('svc_title')} sub={data.service + ' · ' + me.name} onExit={onExit}>
+    <Shell title={tab === 'work' ? t('svc_title') : t('profile')} sub={tab === 'work' ? data.service + ' · ' + me.name : null} onExit={onExit}
+      nav={[['work', t('win_service'), I.wrench], ['profile', t('profile'), I.user]]} tab={tab} setTab={setTab}>
+      {tab === 'profile' ? <RoleProfile name={me.name} role={t('role_service')} sub={data.service} rows={[[t('prof_login'), me.login], [t('prof_role'), t('role_service')], [t('prof_service'), data.service]]}
+        canTitle={t('prof_can')} can={[t('prof_svc1'), t('prof_svc2')]} onExit={onExit} exitText={t('exit')}><LangPick lang={lang} setLang={setLang} t={t} /></RoleProfile> : <>
       <div className="rowstat"><span>{t('svc_wait')}: <b className="num">{open.filter((x) => !x.workerName).length}</b></span><span>{t('svc_mine')}: <b className="num">{open.filter(mine).length}</b></span></div>
       {open.length === 0 ? <Empty>{t('svc_empty')}</Empty> : open.map(card)}
       {done.length > 0 && <><div className="aa-label">{t('svc_recent')}</div>{done.map(card)}</>}
       {big && <div className="sheet" onClick={() => setBig(null)}><img src={big} alt="" style={{ maxWidth: '100%', maxHeight: '90vh', borderRadius: 12 }} /></div>}
+      </>}
     </Shell>
   );
 }
@@ -825,7 +876,7 @@ function Week({ me, today, t }) {
 /** Одно приложение для человека с несколькими ролями: вверху переключатель окон. */
 export function MobileApp({ me, onExit, onSession }) {
   const [, , t] = useLang();
-  const wins = ['worker', 'instructor', 'service'].filter((r) => (me.roles || [me.role]).includes(r));
+  const wins = ['worker', 'instructor', 'service', 'store'].filter((r) => (me.roles || [me.role]).includes(r));
   const main = wins.includes(me.role) && me.role !== 'worker' ? me.role : wins[0];
   const [win, setWin] = useState(() => { const w = localStorage.getItem('altyn.win.' + me.login); return wins.includes(w) ? w : main; });
   const [wait, setWait] = useState(0);
@@ -837,21 +888,23 @@ export function MobileApp({ me, onExit, onSession }) {
   const pick = (w) => { setWin(w); localStorage.setItem('altyn.win.' + me.login, w); };
   const cur = wins.includes(win) ? win : wins[0];
   const sw = wins.length > 1 ? <div className="wins">{wins.map((w) => (
-    <button key={w} className={'wins__i' + (cur === w ? ' wins__i--on' : '')} onClick={() => pick(w)}>{t('win_' + w)}{w === 'service' && wait > 0 && <i className="cnt">{wait}</i>}</button>))}</div> : null;
+    <button key={w} className={'wins__i' + (cur === w ? ' wins__i--on' : '')} onClick={() => pick(w)}>{me.role === 'store' ? (w === 'store' ? 'Склад' : 'Жильё') : t('win_' + w)}{w === 'service' && wait > 0 && <i className="cnt">{wait}</i>}</button>))}</div> : null;
   return (
     <Win.Provider value={sw}>
       {cur === 'worker' && <Worker me={me} onExit={onExit} />}
       {cur === 'instructor' && <Instructor me={me} onExit={onExit} onSession={onSession} />}
       {cur === 'service' && <ServiceDesk me={me} onExit={onExit} />}
+      {cur === 'store' && <Store me={me} onExit={onExit} onSession={onSession} />}
     </Win.Provider>
   );
 }
 
-export function Instructor({ me, onExit }) {
+export function Instructor({ me, onExit, onSession }) {
   const [lang, setLang, t] = useLang();
   const [date, setDate] = useState(null);
   const [day, setDay] = useState(null);
   const [open, setOpen] = useState(null);
+  const [tab, setTab] = useState('work');
   const load = (d) => get('/sport/instructor?name=' + enc(me.name) + (d ? '&date=' + d : '')).then((r) => { setDay(r); if (!d) setDate(r.date); }).catch(fail);
   useEffect(() => { load(date); /* eslint-disable-next-line */ }, [date]);
   if (!day) return <Shell title={me.name} onExit={onExit}><Loading /></Shell>;
@@ -864,9 +917,13 @@ export function Instructor({ me, onExit }) {
   const order = { now: 0, future: 1, plain: 1, past: 2 };
   const list = [...day.sessions].sort((a, b) => order[st(a)] - order[st(b)] || (a.start < b.start ? -1 : 1));
   return (
-    <Shell title={t('ins_title')} sub={me.name + ' · ' + t('ins_role')} onExit={onExit}>
+    <Shell title={tab === 'work' ? t('ins_title') : t('profile')} sub={tab === 'work' ? me.name + ' · ' + t('ins_role') : null} onExit={onExit}
+      nav={[['work', t('win_instructor'), I.sport], ['profile', t('profile'), I.user]]} tab={tab} setTab={setTab}>
+      {tab === 'profile' ? <RoleProfile name={me.name} role={t('role_instructor')} rows={[[t('prof_login'), me.login], [t('prof_role'), t('role_instructor')]]}
+        canTitle={t('prof_can')} can={[t('prof_ins1'), t('prof_ins2')]} onExit={onExit} exitText={t('exit')}><LangPick lang={lang} setLang={setLang} t={t} />{!me.id && onSession && <LinkTab onSession={onSession} />}</RoleProfile> : <>
       <DayStrip days={days} value={date} onChange={setDate} today={day.today} t={t} />
-      <div className="rowstat"><span>{t('ins_booked')}: <b className="num">{day.booked}</b></span><span>{t('ins_came')}: <b className="num">{day.attended}</b></span></div>
+      <div className="rowstat"><span>{t('ins_booked')}: <b className="num">{day.booked}</b></span><span>{t('ins_came')}: <b className="num">{day.attended}</b></span>
+        {isToday && <span>{t('ins_todo')}: <b className="num">{day.sessions.filter((s) => st(s) !== 'future' && s.booked > 0 && s.marked < s.booked).length}</b></span>}</div>
       {list.length === 0 ? <Empty>{t('ins_noday')}</Empty> : list.map((s) => { const k = st(s), hot = k === 'now' || s === next; return (
         <button key={s.slotId} className={'slot slot--btn' + (hot ? ' slot--hot' : '') + (k === 'past' && isToday ? ' slot--past' : '')} onClick={() => setOpen(s.slotId)}>
           {hot && <span className="badge badge--pending" style={{ alignSelf: 'flex-start', marginBottom: 8 }}>{k === 'now' ? t('ins_now') : t('ins_next')}</span>}
@@ -876,7 +933,7 @@ export function Instructor({ me, onExit }) {
               <div className="cap">{s.booked === 0 ? t('ins_nobook') : t('ins_marked') + ' ' + s.marked + ' ' + t('of') + ' ' + s.booked}</div></div></div>
         </button>); })}
       <Week me={me} today={day.today} t={t} />
-      {!(me.roles || []).includes('worker') && <LangPick lang={lang} setLang={setLang} t={t} />}
+      </>}
     </Shell>
   );
 }

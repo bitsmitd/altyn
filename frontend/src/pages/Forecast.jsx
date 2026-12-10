@@ -1,8 +1,27 @@
 import React, { useState } from 'react';
 import { get, enc, ruDate, shiftName } from '../api.js';
 import { Empty, Loading, Stat, fail } from '../ui.jsx';
+import { energyDue, energyCount, ENERGY_NOTE } from '../energy.js';
 
 const short = (d) => { const [, m, day] = String(d).split('-'); return day + '.' + m; };
+
+/** Подсказка по дате заезда: что этот день значит для лагеря, обычными словами. Считается из тех же цифр, что в строке. */
+const hintOf = (s, guest) => {
+  const work = s.buildings.filter((b) => !guest.includes(b.building));
+  const full = work.filter((b) => b.free === 0).map((b) => b.building);
+  const left = work.reduce((n, b) => n + b.free, 0);
+  const out = [];
+  if (s.noPlace > 0) out.push(['bad', 'Не хватит мест: ' + s.noPlace + ' чел. Нажмите на дату: там список людей и запасные варианты']);
+  if (s.needsDecision > 0) out.push(['', 'Спорных случаев: ' + s.needsDecision + '. Их решает комендант в день заезда']);
+  if (s.toCheck > 0) out.push(['', 'Строк на проверке: ' + s.toCheck + '. Эти люди не расселены, пока строку не проверят в предпросмотре списка']);
+  if (s.issues > 0) out.push(['', 'Замечаний к списку: ' + s.issues + '. Они видны в предпросмотре списка']);
+  if (s.guests > 0) out.push(['', 'Заезжают гости: ' + s.guests]);
+  if (!s.noPlace && !s.needsDecision) out.push(full.length ? ['', 'Мест хватает, но свободных не останется: ' + full.join(', ')]
+    : left <= 10 ? ['', 'Мест хватает впритык: в рабочих корпусах останется ' + left] : ['ok', 'Мест хватает всем']);
+  return out;
+};
+/** Места, закреплённые за сменщиками на межвахте: не заняты, но и не свободны. */
+const heldOf = (b) => Math.max(0, b.beds - b.occupied - b.free - (b.repair || 0));
 
 /**
  * Прогноз по будущим спискам и песочница «что если».
@@ -19,6 +38,7 @@ export default function Forecast({ canEdit = true }) {
   const [open, setOpen] = useState(null);
   const [dec, setDec] = useState(null);
   const [basis, setBasis] = useState(false);
+  const [legend, setLegend] = useState(false);
 
   const load = (c, a, cm, sh) => {
     setBusy(true);
@@ -149,8 +169,17 @@ export default function Forecast({ canEdit = true }) {
 
         <div className="card card--flush">
           <div className="card__head" style={{ padding: 'var(--sp-5) var(--sp-6) 0' }}><div><div className="card__title">По датам заезда</div>
-            <div className="cap">Нажмите на дату, чтобы увидеть корпуса на этот день и людей, которым не хватит места. Спорные случаи считаются нерешёнными: их решит комендант в день заезда</div></div></div>
-          <table className="tbl fc"><thead><tr><th>Дата</th><th>Заезд</th><th>Выезд</th><th>Гости</th><th>Заселятся</th><th>Без места</th><th>Свободно после заезда</th></tr></thead>
+            <div className="cap">Нажмите на дату, чтобы увидеть корпуса на этот день и людей, которым не хватит места. Спорные случаи считаются нерешёнными: их решит комендант в день заезда</div>
+            <button type="button" className="plain plain--line" style={{ marginTop: 6 }} onClick={() => setLegend(!legend)}>{legend ? 'Скрыть расшифровку' : 'Что значат цифры в таблице'}</button>
+            {legend && <ul className="asst__why">
+              <li><b>Заезд и выезд</b> — сколько человек в листах «Заезд» и «Выезд» файла отдела кадров на эту дату</li>
+              <li><b>Гости</b> — брони гостей и подрядчиков, которые начинаются между этим списком и следующим</li>
+              <li><b>Заселятся</b> — получат место по правилам. <b>Без места</b> — свободного места нет или случай спорный и ждёт решения коменданта. Заселятся + без места + строки на проверке = заезд + гости</li>
+              <li><b>Свободно после заезда</b> — места, где никто не живёт и которые ни за кем не закреплены. Место сменщика на межвахте пустует, но свободным не считается</li>
+              <li>В каждом корпусе: мест всего = занято + свободно + на ремонте + закреплено за сменщиками</li>
+              <li><b>Подсказка</b> — вывод системы по этой дате. Она считается из тех же цифр и ничего не меняет в данных</li>
+            </ul>}</div></div>
+          <table className="tbl fc"><thead><tr><th>Дата</th><th>Заезд</th><th>Выезд</th><th>Гости</th><th>Заселятся</th><th>Без места</th><th>Свободно после заезда</th><th>Подсказка</th></tr></thead>
             <tbody>{data.steps.map((s) => {
               const on = open === s.date, bad = s.unplacedTotal > 0;
               const delta = data.scenario ? s.unplacedTotal - s.baseUnplaced : 0;
@@ -163,12 +192,13 @@ export default function Forecast({ canEdit = true }) {
                   <td className="num">{s.placed}</td>
                   <td className="num">{bad ? <b className="fc__bad">{s.unplacedTotal}</b> : '0'}{delta !== 0 && <small className={delta > 0 ? 'fc__bad' : ''}>{delta > 0 ? '+' + delta : delta} к обычному</small>}</td>
                   <td><span className="fc__free">{s.buildings.map((b) => <span key={b.building} className={'fc__b' + (b.free === 0 ? ' fc__b--0' : '')}>{b.building} <b className="num">{b.free}</b></span>)}</span></td>
+                  <td className="why">{hintOf(s, data.guestBuildings || []).map(([tone, txt], i) => <div key={i} className={tone === 'bad' ? 'fc__bad' : ''}>{txt}</div>)}</td>
                 </tr>
-                {on && <tr className="fc__open"><td colSpan="7">
+                {on && <tr className="fc__open"><td colSpan="8">
                   <div className="fc__bars">{s.buildings.map((b) => (
                     <div key={b.building} className="fc__bar"><div className="row"><b>{b.building}</b><span className="cap num">{b.occupied} из {b.beds}{b.repair ? ' · ремонт ' + b.repair : ''}</span></div>
                       <div className="fc__track"><i style={{ width: Math.min(100, Math.round(100 * b.occupied / Math.max(1, b.beds))) + '%' }} className={b.free === 0 ? 'full' : ''} /></div>
-                      <div className="cap">{b.camp} · свободно {b.free}</div></div>))}</div>
+                      <div className="cap">{b.camp} · свободно {b.free}{heldOf(b) > 0 ? ' · закреплено за сменщиками ' + heldOf(b) : ''}</div></div>))}</div>
                   {s.unplaced.length > 0 ? <table className="tbl" style={{ marginTop: 16 }}><thead><tr><th>Кому не хватит места</th><th>Откуда</th><th>Почему</th><th>Что можно сделать</th></tr></thead>
                     <tbody>{s.unplaced.map((p) => (
                       <tr key={p.id}><td>{p.fio}<small className="num">{p.kind === 'GUEST' ? 'гость' : p.id}{p.status === 'NEEDS_DECISION' ? ' · нужно решение' : ''}</small></td>
@@ -186,11 +216,14 @@ export default function Forecast({ canEdit = true }) {
 }
 
 /**
- * График прогноза: сколько свободных мест останется в каждом корпусе после каждого списка.
- * Сверху — линия по лагерям (видно, что места только убывают), ниже — сетка «корпус × дата»:
- * красная клетка — мест нет. Нажатие на дату открывает людей и корпуса на этот день.
+ * Анализ и график прогноза: что происходит с местами по датам.
+ * Сверху — выделенные выводы, под ними линия свободных мест по лагерям (точки раскрывают подробности),
+ * трёхмерный вид по запросу и сетка «корпус × дата». Всё считается из тех же цифр, что таблица ниже.
  */
 function Heat({ data, open, setOpen }) {
+  const [tip, setTip] = useState(null);
+  const [mode, setMode] = useState('flat');
+  const [pick, setPick] = useState(null);
   const steps = data.steps;
   if (!steps.length) return null;
   const guest = data.guestBuildings || [];
@@ -201,35 +234,143 @@ function Heat({ data, open, setOpen }) {
   const camps = [...new Set(blds.filter((b) => !guest.includes(b.building)).map((b) => b.camp))];
   const series = camps.map((c) => ({ camp: c, pts: steps.map((s) => s.buildings.filter((b) => b.camp === c && !guest.includes(b.building)).reduce((n, b) => n + b.free, 0)) }));
   const max = Math.max(1, ...series.flatMap((x) => x.pts));
-  const W = 1000, H = 190, L = 44, Rr = 150, T = 16, Bm = 30;
+  const W = 1000, H = 220, L = 44, Rr = 150, T = 20, Bm = 30;
   const x = (i) => L + (steps.length === 1 ? 0 : i * (W - L - Rr) / (steps.length - 1));
   const y = (v) => T + (H - T - Bm) * (1 - v / max);
+  const colw = steps.length > 1 ? (W - L - Rr) / (steps.length - 1) : 80;
   const COL = ['var(--ink)', 'var(--corp-orange)', 'var(--corp-norma)'];
-  return (
+  const line = (pts) => 'M' + pts.map((v, i) => x(i) + ' ' + y(v)).join(' L');
+  const area = (pts) => line(pts) + ' L' + x(pts.length - 1) + ' ' + (H - Bm) + ' L' + x(0) + ' ' + (H - Bm) + ' Z';
+
+  // Выводы для выделенного блока.
+  const work = steps.map((s) => s.buildings.filter((b) => !guest.includes(b.building)).reduce((n, b) => n + b.free, 0));
+  const minI = work.indexOf(Math.min(...work));
+  const fullCnt = {};
+  steps.forEach((s) => s.buildings.forEach((b) => { if (!guest.includes(b.building) && b.free === 0) fullCnt[b.building] = (fullCnt[b.building] || 0) + 1; }));
+  const tight = Object.entries(fullCnt).sort((a, b) => b[1] - a[1])[0];
+  const gFree = guest.length ? steps.map((s) => s.buildings.filter((b) => guest.includes(b.building)).reduce((n, b) => n + b.free, 0)) : [];
+  const peak = steps.reduce((a, s) => (s.arrivals + s.guests > a.arrivals + a.guests ? s : a), steps[0]);
+  const first = work[0], last = work[work.length - 1];
+  const notes = [
+    <>В рабочих корпусах после {ruDate(steps[0].date)} свободно <mark>{first}</mark> мест, после {ruDate(steps[steps.length - 1].date)} — <mark>{last}</mark>. {last < first ? 'Запас сокращается на ' + (first - last) : last > first ? 'Запас вырастет на ' + (last - first) : 'Запас не меняется'}</>,
+    <>Самый тесный день — <mark>{ruDate(steps[minI].date)}</mark>: на оба лагеря останется {work[minI]} свободных мест в рабочих корпусах</>,
+    tight ? <>Узкое место — корпус <mark>{tight[0]}</mark>: свободных мест нет в {tight[1]} из {steps.length} дат</> : <>Ни один рабочий корпус не заполняется до конца</>,
+    data.unplaced ? <>Без места за период останутся <mark>{data.unplaced} чел.</mark>, первая нехватка — {ruDate(data.firstShortage)}</> : <>Мест хватает всем до {ruDate(data.to)}</>,
+    ...(gFree.length ? [<>Гостевой корпус {guest.join(', ')}: свободно от {Math.min(...gFree)} до {Math.max(...gFree)} мест. Это резерв, в счёт рабочих корпусов он не входит</>] : []),
+    <>Самый большой заезд — <mark>{ruDate(peak.date)}</mark>: {peak.arrivals} сотрудников{peak.guests ? ' и ' + peak.guests + ' гостей' : ''}</>,
+  ];
+  const ts = tip ? steps[tip.i] : null;
+  const ps = pick ? steps[pick.i] : null, pb = ps ? ps.buildings.find((b) => b.building === blds[pick.j].building) : null;
+
+  return (<>
+    <div className="card fcan">
+      <div className="card__title">Анализ: что происходит с местами{data.scenario ? ' в этом сценарии' : ''}</div>
+      <ul>{notes.map((n, i) => <li key={i} style={{ '--i': i }}>{n}</li>)}</ul>
+      <div className="cap">Выводы считаются из тех же цифр, что график и таблица ниже, и пересчитываются вместе с прогнозом</div>
+    </div>
+
     <div className="card card--flush">
       <div className="card__head" style={{ padding: 'var(--sp-5) var(--sp-6) 0' }}><div><div className="card__title">Свободные места по корпусам и датам</div>
-        <div className="cap">Сколько мест останется свободно после каждого списка. Красное — мест нет. Нажмите на дату, чтобы увидеть людей и корпуса на этот день</div></div></div>
+        <div className="cap">Сколько мест останется свободно после каждого списка. Наведите или нажмите на дату на графике: появятся подробности</div></div>
+        <div className="tabs tabs--box">
+          <button type="button" className={'tab' + (mode === 'flat' ? ' tab--on' : '')} onClick={() => setMode('flat')}>График</button>
+          <button type="button" className={'tab' + (mode !== 'flat' ? ' tab--on' : '')} onClick={() => { if (mode === '3d') return; if (energyDue()) setMode('ask'); else { energyCount(); setMode('3d'); } }}>Вид в 3D</button>
+        </div></div>
       <div className="heatwrap">
-        <svg className="trend" viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label="Свободные места в рабочих корпусах по датам заезда">
-          {[0, 0.5, 1].map((k) => <g key={k}><line x1={L} x2={W - Rr} y1={y(max * k)} y2={y(max * k)} stroke="var(--corp-gray-200)" />
-            <text x={L - 8} y={y(max * k) + 4} textAnchor="end" className="trend__ax">{Math.round(max * k)}</text></g>)}
-          {steps.map((s, i) => s.unplacedTotal > 0 && <g key={s.date}><line x1={x(i)} x2={x(i)} y1={T} y2={H - Bm} stroke="var(--corp-avariya)" strokeDasharray="3 4" />
-            <text x={x(i)} y={T - 4} textAnchor="middle" className="trend__bad">−{s.unplacedTotal}</text></g>)}
-          {series.map((sr, k) => <g key={sr.camp}>
-            <polyline fill="none" stroke={COL[k % 3]} strokeWidth="2.5" strokeLinejoin="round" points={sr.pts.map((v, i) => x(i) + ',' + y(v)).join(' ')} />
-            {sr.pts.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="3.5" fill={COL[k % 3]}><title>{sr.camp + ', ' + ruDate(steps[i].date) + ': свободно ' + v}</title></circle>)}
-            <text x={W - Rr + 10} y={y(sr.pts[sr.pts.length - 1]) + 4} className="trend__lab" fill={COL[k % 3]}>{sr.camp + ' · ' + sr.pts[sr.pts.length - 1]}</text></g>)}
-          {steps.map((s, i) => (i % 2 === 0 || steps.length <= 9) && <text key={s.date} x={x(i)} y={H - 8} textAnchor="middle" className="trend__ax">{short(s.date)}</text>)}
-        </svg>
-        <div className="cap" style={{ margin: '0 0 12px' }}>Линии — свободные места в рабочих корпусах лагеря (без гостевого). Красный пунктир — дни, когда кому-то не хватит места</div>
+        {mode === 'ask' && <div className="alert c3dask">
+          <b>Трёхмерный вид расходует больше энергии.</b> Его рисует видеокарта: пока вы вращаете график, устройство тратит больше заряда, а на слабом компьютере возможны рывки и перебои в отрисовке. В покое график не перерисовывается. Цифры те же, что на обычном графике. {ENERGY_NOTE}.
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+            <button type="button" className="btn btn--primary btn--small" onClick={() => { energyCount(); setMode('3d'); }}>Показать в 3D</button>
+            <button type="button" className="btn btn--outline btn--small" onClick={() => setMode('flat')}>Остаться на обычном графике</button></div>
+        </div>}
+
+        {mode === '3d' && <>
+          <Chart3D steps={steps} pick={pick} onPick={setPick} />
+          <div className="c3dinfo">{pb ? <><b>{pb.building}, {ruDate(ps.date)}:</b> свободно <b className="num">{pb.free}</b> из {pb.beds} · занято {pb.occupied}{pb.repair ? ' · на ремонте ' + pb.repair : ''}{heldOf(pb) > 0 ? ' · закреплено за сменщиками ' + heldOf(pb) : ''}</>
+            : 'Высота столбика — сколько мест свободно в корпусе после списка. Красная плитка — мест нет. Тяните мышью, чтобы повернуть; нажмите на столбик, чтобы увидеть цифры'}</div>
+        </>}
+
+        {mode !== '3d' && <div className="trendbox" onMouseLeave={() => setTip(null)}>
+          <svg className="trend" viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label="Свободные места в рабочих корпусах по датам заезда">
+            <defs>{COL.map((c, k) => <linearGradient key={k} id={'trg' + k} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={c} stopOpacity=".22" /><stop offset="1" stopColor={c} stopOpacity="0" /></linearGradient>)}</defs>
+            {[0, 0.5, 1].map((k) => <g key={k}><line x1={L} x2={W - Rr} y1={y(max * k)} y2={y(max * k)} stroke="var(--corp-gray-200)" />
+              <text x={L - 8} y={y(max * k) + 4} textAnchor="end" className="trend__ax">{Math.round(max * k)}</text></g>)}
+            {steps.map((s, i) => s.unplacedTotal > 0 && <g key={s.date}><line x1={x(i)} x2={x(i)} y1={T} y2={H - Bm} stroke="var(--corp-avariya)" strokeDasharray="3 4" />
+              <text x={x(i)} y={T - 6} textAnchor="middle" className="trend__bad">−{s.unplacedTotal}</text></g>)}
+            {tip && <line x1={x(tip.i)} x2={x(tip.i)} y1={T} y2={H - Bm} stroke="var(--ink)" strokeOpacity=".4" />}
+            {series.map((sr, k) => <g key={sr.camp}>
+              <path className="trend__area" d={area(sr.pts)} fill={'url(#trg' + (k % 3) + ')'} />
+              <path className="trend__line" pathLength="1" d={line(sr.pts)} fill="none" stroke={COL[k % 3]} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+              {sr.pts.map((v, i) => <circle key={i} className="trend__pt" style={{ animationDelay: 450 + i * 35 + 'ms' }} cx={x(i)} cy={y(v)} r={tip && tip.i === i ? 6 : 3.5} fill={COL[k % 3]} stroke="var(--corp-white)" strokeWidth={tip && tip.i === i ? 2 : 0} />)}
+              <text x={W - Rr + 10} y={y(sr.pts[sr.pts.length - 1]) + 4} className="trend__lab" fill={COL[k % 3]}>{sr.camp + ' · ' + sr.pts[sr.pts.length - 1]}</text></g>)}
+            {steps.map((s, i) => (i % 2 === 0 || steps.length <= 9) && <text key={s.date} x={x(i)} y={H - 8} textAnchor="middle" className="trend__ax">{short(s.date)}</text>)}
+            {steps.map((s, i) => <rect key={s.date} x={x(i) - colw / 2} y={0} width={colw} height={H} fill="transparent" style={{ cursor: 'pointer' }}
+              onMouseEnter={() => setTip({ i })} onClick={() => setTip({ i })}><title>{ruDate(s.date)}</title></rect>)}
+          </svg>
+          {ts && <div className="trendtip" style={{ left: (x(tip.i) / W * 100) + '%', transform: tip.i > steps.length / 2 ? 'translateX(calc(-100% - 14px))' : 'translateX(14px)' }}>
+            <b>{ruDate(ts.date)}</b>
+            {series.map((sr, k) => <div key={sr.camp} className="trendtip__r"><i style={{ background: COL[k % 3] }} />{sr.camp}<b className="num">{sr.pts[tip.i]}</b></div>)}
+            <div className="trendtip__s">Заезд {ts.arrivals} · выезд {ts.departures}{ts.guests ? ' · гости ' + ts.guests : ''}</div>
+            <div className="trendtip__s">{ts.unplacedTotal ? 'Без места: ' + ts.unplacedTotal + ' чел.' : 'Мест хватает всем'}</div>
+            <div className="trendtip__s">Свободно: {ts.buildings.map((b) => b.building + ' ' + b.free).join(' · ')}</div>
+          </div>}
+        </div>}
+        {mode !== '3d' && <div className="cap" style={{ margin: '0 0 12px' }}>Линии — свободные места в рабочих корпусах лагеря (без гостевого). Красный пунктир — дни, когда кому-то не хватит места</div>}
+
         <table className="heat"><thead><tr><th>Корпус</th>{steps.map((s) => (
           <th key={s.date} className={'heat__d' + (open === s.date ? ' heat__d--on' : '')} onClick={() => setOpen(open === s.date ? null : s.date)}>{short(s.date)}</th>))}</tr></thead>
           <tbody>{blds.map((b) => (<tr key={b.building}>
             <th><b>{b.building}</b><small>{guest.includes(b.building) ? 'гостевой · ' : ''}мест {b.beds}</small></th>
-            {steps.map((s) => { const n = free(s, b.building); return <td key={s.date} className={'num' + tone(n)} title={b.building + ', ' + ruDate(s.date) + ': свободно ' + n}>{n}</td>; })}</tr>))}
+            {steps.map((s, ci) => { const n = free(s, b.building); return <td key={s.date} style={{ '--c': ci }} className={'num' + tone(n)} title={b.building + ', ' + ruDate(s.date) + ': свободно ' + n}>{n}</td>; })}</tr>))}
             <tr className="heat__sum"><th>Без места</th>{steps.map((s) => <td key={s.date} className={'num' + (s.unplacedTotal ? ' heat--bad' : '')}>{s.unplacedTotal || '·'}</td>)}</tr>
           </tbody></table>
       </div>
     </div>
-  );
+  </>);
+}
+
+/** Тот же график столбиками в объёме: дата по одной оси, корпус по другой, высота — свободные места. Рисуется средствами браузера. */
+function Chart3D({ steps, pick, onPick }) {
+  const scene = React.useRef(null);
+  const view = React.useRef({ rx: 62, rz: -38 });
+  const drag = React.useRef(null);
+  const moved = React.useRef(false);
+  const CW = 30, CG = 12, MAXH = 150;
+  const blds = steps[0].buildings;
+  const max = Math.max(1, ...steps.flatMap((s) => s.buildings.map((b) => b.free)));
+  const W = steps.length * (CW + CG) - CG, D = blds.length * (CW + CG) - CG;
+  const apply = () => { if (scene.current) scene.current.style.transform = 'rotateX(' + view.current.rx + 'deg) rotateZ(' + view.current.rz + 'deg)'; };
+  React.useEffect(apply, []);
+  const down = (e) => { drag.current = { x: e.clientX, y: e.clientY, rx: view.current.rx, rz: view.current.rz }; moved.current = false; };
+  const move = (e) => {
+    const d = drag.current; if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) moved.current = true;
+    // Углы ограничены: у столбика нарисованы верх и две ближние стороны, с обратной стороны его не показываем.
+    view.current = { rx: Math.max(35, Math.min(78, d.rx - dy * 0.3)), rz: Math.max(-80, Math.min(-10, d.rz - dx * 0.3)) };
+    apply();
+  };
+  const up = () => { drag.current = null; };
+  const tone = (n) => (n === 0 ? 'z' : n <= 2 ? 'low' : n <= 5 ? 'mid' : 'ok');
+  return (
+    <div className="c3d" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up}>
+      <div className="c3d__scene" ref={scene} style={{ width: W, height: D, marginLeft: -W / 2, marginTop: -D / 2 }}>
+        <div className="c3d__floor" style={{ left: -64, top: -18, width: W + 82, height: D + 54 }} />
+        {steps.map((s, i) => <span key={s.date} className="c3d__date" style={{ left: i * (CW + CG) - 6, top: D + 8, width: CW + 12 }}>{short(s.date)}</span>)}
+        {blds.map((b, j) => <span key={b.building} className="c3d__bld" style={{ left: -52, top: j * (CW + CG) + 7 }}>{b.building}</span>)}
+        {steps.map((s, i) => blds.map((b0, j) => {
+          const b = s.buildings.find((q) => q.building === b0.building) || b0;
+          const h = Math.max(3, Math.round(b.free / max * MAXH));
+          return (
+            <div key={s.date + b0.building} title={b0.building + ', ' + ruDate(s.date) + ': свободно ' + b.free}
+              className={'c3d__bar c3d__bar--' + tone(b.free) + (pick && pick.i === i && pick.j === j ? ' c3d__bar--on' : '')}
+              style={{ left: i * (CW + CG), top: j * (CW + CG), width: CW, height: CW, '--d': (i * 30 + j * 20) + 'ms' }}
+              onClick={() => { if (!moved.current) onPick({ i, j }); }}>
+              <i className="c3d__f" style={{ width: CW, height: h }} />
+              <i className="c3d__l" style={{ width: h, height: CW }} />
+              <i className="c3d__t" style={{ transform: 'translateZ(' + h + 'px)' }} />
+            </div>);
+        }))}
+      </div>
+    </div>);
 }

@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<!-- Просмотрщик награды «Керн времени». Авторы: команда направления «Дизайн» — Токунова Самира, Дооткулова Эльзат, Карыпбеков Ислам.
+     Файл взят из их пакета 3D-моделей без изменений, кроме одной строки стиля touch-action для вращения пальцем. -->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D-модель награды «Керн времени» — Альянс Алтын</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #121212;
+      color: #ffffff;
+      font-family: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      overflow: hidden;
+    }
+    #gl {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #gl:active { cursor: grabbing; }
+    .hud {
+      position: fixed;
+      top: 18px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .panel {
+      pointer-events: auto;
+      background: rgba(28, 28, 28, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      backdrop-filter: blur(12px);
+    }
+    .kicker {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #ff760d;
+    }
+    .title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .btn {
+      background: #262626;
+      color: #cbcbcb;
+      border: 0;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #333333; color: #ffffff; }
+    .btn.active { background: #fcb018; color: #121212; font-weight: 600; }
+    .hint {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(28, 28, 28, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 100px;
+      padding: 6px 16px;
+      font-size: 12px;
+      color: #a7a7a7;
+      pointer-events: none;
+    }
+    body.export-clean .hud,
+    body.export-clean .hint { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+
+  <div class="hud">
+    <div class="panel">
+      <div>
+        <div class="kicker">Альянс Алтын · 3D-модель</div>
+        <div class="title" id="sceneTitle">Керн времени — 30 лет (18,8 см · Ø 4,5 см)</div>
+      </div>
+    </div>
+    <div class="panel" id="controls">
+      <button class="btn" data-mode="core" data-y="1">1 г</button>
+      <button class="btn" data-mode="core" data-y="3">3 г</button>
+      <button class="btn" data-mode="core" data-y="5">5 л</button>
+      <button class="btn" data-mode="core" data-y="8">8 л (запуск)</button>
+      <button class="btn" data-mode="core" data-y="10">10 л</button>
+      <button class="btn" data-mode="core" data-y="20">20 л</button>
+      <button class="btn active" data-mode="core" data-y="30">30 л</button>
+      <button class="btn" id="btnExplode">Разбор</button>
+      <button class="btn" id="btnParts">Отдельные детали</button>
+      <button class="btn" id="btnLineup">Все 6 рядом</button>
+      <button class="btn" id="btnRings">Кольца</button>
+      <button class="btn" id="btnBox">Бокс 8 лет</button>
+    </div>
+  </div>
+  <div class="hint">Зажмите мышь, чтобы вращать 3D-модель · Колёсико — приблизить/отдалить</div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      if (params.get('clean') === '1') {
+        document.body.classList.add('export-clean');
+      }
+      const bgParam = params.get('bg') || '#121212';
+      if (bgParam === 'transparent') {
+        document.documentElement.style.background = 'transparent';
+        document.body.style.background = 'transparent';
+      }
+
+      const canvas = document.getElementById('gl');
+      const gl = canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true, alpha: true });
+
+      const vsSrc = `
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        attribute vec3 aColor;
+        attribute float aMetal;
+        uniform mat4 uMVP;
+        uniform mat4 uModel;
+        varying vec3 vNorm;
+        varying vec3 vPos;
+        varying vec3 vColor;
+        varying float vMetal;
+        void main() {
+          vec4 wp = uModel * vec4(aPos, 1.0);
+          vPos = wp.xyz;
+          vNorm = mat3(uModel) * aNorm;
+          vColor = aColor;
+          vMetal = aMetal;
+          gl_Position = uMVP * vec4(aPos, 1.0);
+        }
+      `;
+
+      const fsSrc = `
+        precision mediump float;
+        varying vec3 vNorm;
+        varying vec3 vPos;
+        varying vec3 vColor;
+        varying float vMetal;
+        uniform vec3 uCamPos;
+        void main() {
+          vec3 N = normalize(vNorm);
+          vec3 V = normalize(uCamPos - vPos);
+
+          // Studio lights
+          vec3 L1 = normalize(vec3(-0.55, -0.82, 0.72));
+          vec3 L2 = normalize(vec3(0.80, -0.35, 0.48));
+          vec3 L3 = normalize(vec3(0.15, 0.85, 0.60));
+
+          float d1 = max(dot(N, L1), 0.0);
+          float d2 = max(dot(N, L2), 0.0);
+          float d3 = max(dot(N, L3), 0.0);
+
+          vec3 H1 = normalize(L1 + V);
+          vec3 H2 = normalize(L2 + V);
+          float shininess = mix(36.0, 96.0, vMetal);
+          float s1 = pow(max(dot(N, H1), 0.0), shininess);
+          float s2 = pow(max(dot(N, H2), 0.0), shininess * 0.7);
+
+          // Hemisphere ambient + subtle dark studio bounce
+          float hemi = 0.5 + 0.5 * N.z;
+          vec3 ambient = mix(vec3(0.08, 0.08, 0.10), vec3(0.24, 0.22, 0.20), hemi) * vColor;
+
+          vec3 diff = vColor * (d1 * 0.82 + d2 * 0.36 * vec3(1.0, 0.78, 0.42) + d3 * 0.25 * vec3(0.82, 0.86, 1.0));
+          vec3 specCol = mix(vec3(0.32), vColor * 1.15 + vec3(0.20), vMetal);
+          vec3 spec = specCol * (s1 * mix(0.35, 0.95, vMetal) + s2 * 0.45);
+
+          float fres = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+          vec3 rim = vec3(0.98, 0.69, 0.10) * fres * mix(0.08, 0.32, vMetal);
+
+          vec3 col = ambient + diff + spec + rim;
+          // Soft tone curve
+          col = col / (col + vec3(0.55));
+          col = pow(col, vec3(0.92));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function compile(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      }
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const aPos = gl.getAttribLocation(prog, 'aPos');
+      const aNorm = gl.getAttribLocation(prog, 'aNorm');
+      const aColor = gl.getAttribLocation(prog, 'aColor');
+      const aMetal = gl.getAttribLocation(prog, 'aMetal');
+      const uMVP = gl.getUniformLocation(prog, 'uMVP');
+      const uModel = gl.getUniformLocation(prog, 'uModel');
+      const uCamPos = gl.getUniformLocation(prog, 'uCamPos');
+
+      // Math helpers
+      const vSub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+      const vAdd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+      const vMul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+      const vCross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+      const vNorm = (a) => {
+        const l = Math.hypot(a[0], a[1], a[2]) || 1;
+        return [a[0]/l, a[1]/l, a[2]/l];
+      };
+      const vDot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+
+      function mat4Perspective(fov, aspect, near, far) {
+        const f = 1 / Math.tan(fov / 2);
+        const nf = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0
+        ]);
+      }
+
+      function mat4LookAt(eye, target, up) {
+        const z = vNorm(vSub(eye, target));
+        const x = vNorm(vCross(up, z));
+        const y = vCross(z, x);
+        return new Float32Array([
+          x[0], y[0], z[0], 0,
+          x[1], y[1], z[1], 0,
+          x[2], y[2], z[2], 0,
+          -vDot(x, eye), -vDot(y, eye), -vDot(z, eye), 1
+        ]);
+      }
+
+      function mat4Mul(a, b) {
+        const o = new Float32Array(16);
+        for (let i = 0; i < 4; i++) {
+          for (let j = 0; j < 4; j++) {
+            o[j*4+i] = a[i]*b[j*4] + a[4+i]*b[j*4+1] + a[8+i]*b[j*4+2] + a[12+i]*b[j*4+3];
+          }
+        }
+        return o;
+      }
+
+      const MATS = {
+        walnut:   { c: [0.38, 0.23, 0.14], m: 0.12 },
+        graphite: { c: [0.16, 0.16, 0.18], m: 0.45 },
+        gold:     { c: [0.99, 0.69, 0.09], m: 0.92 },
+        steel:    { c: [0.76, 0.78, 0.82], m: 0.88 },
+        foam:     { c: [0.11, 0.11, 0.13], m: 0.04 },
+        kraft:    { c: [0.58, 0.44, 0.28], m: 0.05 },
+        orange:   { c: [1.00, 0.46, 0.05], m: 0.35 },
+      };
+
+      function createBuilder() {
+        const pos = [], norm = [], col = [], met = [];
+        function pushTri(p0, p1, p2, n0, n1, n2, mat) {
+          const m = MATS[mat] || MATS.graphite;
+          [p0, p1, p2].forEach((p, idx) => {
+            pos.push(p[0], p[1], p[2]);
+            const nn = [n0, n1, n2][idx];
+            norm.push(nn[0], nn[1], nn[2]);
+            col.push(m.c[0], m.c[1], m.c[2]);
+            met.push(m.m);
+          });
+        }
+        function pushQuadFlat(p0, p1, p2, p3, mat) {
+          const n = vNorm(vCross(vSub(p1, p0), vSub(p2, p0)));
+          pushTri(p0, p1, p2, n, n, n, mat);
+          pushTri(p0, p2, p3, n, n, n, mat);
+        }
+        function addBox(x0, x1, y0, y1, z0, z1, mat, bevel = 1.0) {
+          const b = Math.min(bevel, (x1-x0)*0.2, (y1-y0)*0.2, (z1-z0)*0.3);
+          const ring = (z, xa, xb, ya, yb) => [
+            [xa, ya, z], [xb, ya, z], [xb, yb, z], [xa, yb, z]
+          ];
+          const r0 = ring(z0, x0, x1, y0, y1);
+          const r1 = ring(z1 - b, x0, x1, y0, y1);
+          const r2 = ring(z1, x0 + b, x1 - b, y0 + b, y1 - b);
+          pushQuadFlat(r0[0], r0[3], r0[2], r0[1], mat);
+          pushQuadFlat(r2[0], r2[1], r2[2], r2[3], mat);
+          [[r0, r1], [r1, r2]].forEach(([a, bb]) => {
+            for (let i = 0; i < 4; i++) {
+              const j = (i + 1) % 4;
+              pushQuadFlat(a[i], a[j], bb[j], bb[i], mat);
+            }
+          });
+        }
+        function addPrism(bot, top, mat) {
+          pushQuadFlat(bot[0], bot[3], bot[2], bot[1], mat);
+          pushQuadFlat(top[0], top[1], top[2], top[3], mat);
+          for (let i = 0; i < 4; i++) {
+            const j = (i + 1) % 4;
+            pushQuadFlat(bot[i], bot[j], top[j], top[i], mat);
+          }
+        }
+        function addRing(origin, axis, u, v, len, rIn, rOut, mat, opts = {}) {
+          const nSeg = opts.seg || 56;
+          const ch = Math.min(opts.ch || 0.45, len * 0.22, (rOut - rIn) * 0.25);
+          const solid = !!opts.solid || rIn <= 0.05;
+          const pts = solid
+            ? [[0,0], [0, rOut-ch], [ch, rOut], [len-ch, rOut], [len, rOut-ch], [len, 0]]
+            : [[0,rIn], [0, rOut-ch], [ch, rOut], [len-ch, rOut], [len, rOut-ch], [len, rIn]];
+
+          const pt = (ta, r, th) => {
+            const rad = vAdd(vMul(u, Math.cos(th)), vMul(v, Math.sin(th)));
+            return vAdd(origin, vAdd(vMul(axis, ta), vMul(rad, r)));
+          };
+          const radVec = (th) => vAdd(vMul(u, Math.cos(th)), vMul(v, Math.sin(th)));
+          const angDiff = (a, b) => Math.abs(((a - b + Math.PI) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI) - Math.PI);
+
+          for (let s = 0; s < nSeg; s++) {
+            const th0 = (2 * Math.PI * s) / nSeg;
+            const th1 = (2 * Math.PI * (s + 1)) / nSeg;
+            const thM = 0.5 * (th0 + th1);
+            const n0 = radVec(th0);
+            const n1 = radVec(th1);
+
+            if (solid) {
+              const c0 = origin, c1 = vAdd(origin, vMul(axis, len));
+              const nBack = vMul(axis, -1), nFwd = axis;
+              const p0 = pt(0, rOut-ch, th0), p1 = pt(0, rOut-ch, th1);
+              pushTri(c0, p1, p0, nBack, nBack, nBack, mat);
+              const q0 = pt(len, rOut-ch, th0), q1 = pt(len, rOut-ch, th1);
+              pushTri(c1, q0, q1, nFwd, nFwd, nFwd, mat);
+            }
+
+            const segs = solid ? [[1,2],[2,3],[3,4]] : [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]];
+            segs.forEach(([ia, ib]) => {
+              const [ta, ra] = pts[ia];
+              const [tb, rb] = pts[ib];
+              let fMat = mat;
+              const isOuter = (ia >= 1 && ia <= 3 && ib >= 2 && ib <= 4 && ra >= rOut - ch - 0.01 && rb >= rOut - ch - 0.01);
+              if (isOuter && opts.v0 !== undefined) {
+                const tf = ((ta + tb) * 0.5) / Math.max(len, 1e-4);
+                const vc = opts.v0 + (opts.v1 - opts.v0) * tf;
+                if (angDiff(thM, vc) <= (opts.vw || 0.11)) fMat = 'gold';
+              }
+              const v00 = pt(ta, ra, th0), v01 = pt(ta, ra, th1);
+              const v11 = pt(tb, rb, th1), v10 = pt(tb, rb, th0);
+              if (ia === 2 && ib === 3) {
+                // Smooth cylindrical shading along main outer wall
+                pushTri(v00, v01, v11, n0, n1, n1, fMat);
+                pushTri(v00, v11, v10, n0, n1, n0, fMat);
+              } else {
+                pushQuadFlat(v00, v01, v11, v10, fMat);
+              }
+            });
+          }
+        }
+
+        function upload() {
+          const buf = (arr, loc, size) => {
+            const b = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, b);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+            gl.enableVertexAttribArray(loc);
+            gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+            return b;
+          };
+          buf(pos, aPos, 3);
+          buf(norm, aNorm, 3);
+          buf(col, aColor, 3);
+          buf(met, aMetal, 1);
+          return pos.length / 3;
+        }
+
+        return { addBox, addPrism, addRing, upload };
+      }
+
+      const veinAngle = (i) => Math.PI + 0.34 * Math.sin(i * 0.44 - 0.6) + 0.14 * Math.cos(i * 0.92);
+
+      function buildCoreAt(B, baseOffset, years, exploded, opts = {}) {
+        const ox = baseOffset[0], oy = baseOffset[1], oz = baseOffset[2];
+        // Stand base
+        B.addBox(ox - 20, ox + 62, oy - 26, oy + 26, oz, oz + 10, 'walnut', 1.4);
+        B.addBox(ox + 34, ox + 56, oy - 26.6, oy - 24.5, oz + 3, oz + 7, 'gold', 0.3);
+        // Neck
+        B.addPrism(
+          [[ox+0, oy-8, oz+9.5], [ox+24, oy-8, oz+9.5], [ox+24, oy+8, oz+9.5], [ox+0, oy+8, oz+9.5]],
+          [[ox-5, oy-7.5, oz+40], [ox+11, oy-7.5, oz+43], [ox+11, oy+7.5, oz+43], [ox-5, oy+7.5, oz+40]],
+          'graphite'
+        );
+
+        const tilt = 10 * Math.PI / 180;
+        const axis = [Math.cos(tilt), 0, Math.sin(tilt)];
+        const u = [0, 1, 0];
+        const v = vCross(axis, u);
+        const start = [ox - 12, oy, oz + 41];
+        const gap = exploded ? 3.5 : 0.4;
+
+        const mil = Math.floor(years / 5);
+        const reg = years - mil;
+        const lenTotal = 14 + reg * (5 + gap) + mil * (8 + gap) + 10 + gap * 2;
+
+        // Internal rod
+        B.addRing(vAdd(start, vMul(axis, 4)), axis, u, v, lenTotal - 7, 0, 5.6, 'steel', { solid: true, seg: 24 });
+
+        let cur = 0;
+        B.addRing(vAdd(start, vMul(axis, cur)), axis, u, v, 14, 6, 22.8, 'graphite', { solid: true, ch: 0.7 });
+        cur += 14 + gap;
+
+        for (let i = 1; i <= years; i++) {
+          if (years === 8 && i === 6 && !exploded && !opts.noGap8) cur += 8;
+          const isMil = i % 5 === 0;
+          const rl = isMil ? 8.0 : 5.0;
+          const ro = isMil ? 25.0 : 22.5;
+          const mat = isMil ? 'gold' : (i % 2 === 1 ? 'walnut' : 'graphite');
+          B.addRing(vAdd(start, vMul(axis, cur)), axis, u, v, rl, 6, ro, mat, {
+            v0: veinAngle(i - 0.5),
+            v1: veinAngle(i + 0.5),
+            vw: isMil ? 0.17 : 0.105,
+            ch: 0.45,
+          });
+          cur += rl + gap;
+        }
+
+        // End cap + gold center
+        B.addRing(vAdd(start, vMul(axis, cur)), axis, u, v, 10, 0, 22.6, 'graphite', { solid: true, ch: 0.7 });
+        B.addRing(vAdd(start, vMul(axis, cur + 9.2)), axis, u, v, 1.4, 0, 7.5, 'gold', { solid: true, seg: 32, ch: 0.3 });
+      }
+
+      let sceneState = {
+        mode: params.get('mode') || 'core',
+        years: Number(params.get('y') || 30),
+        exploded: params.get('exploded') === '1',
+      };
+
+      let cam = {
+        yaw: Number(params.get('yaw') || -0.35),
+        pitch: Number(params.get('pitch') || 0.32),
+        dist: Number(params.get('dist') || 245),
+        target: [0, 0, 35],
+      };
+
+      let vertexCount = 0;
+
+      function rebuildScene() {
+        const B = createBuilder();
+        const titleEl = document.getElementById('sceneTitle');
+
+        if (sceneState.mode === 'core') {
+          const y = sceneState.years;
+          const lenCm = (2.0 + (y - Math.floor(y/5))*0.5 + Math.floor(y/5)*0.8).toFixed(1);
+          titleEl.textContent = `Керн времени — ${y} лет (${lenCm} см · Ø 4,5 см)${sceneState.exploded ? ' · в разборе' : ''}`;
+          const gap = sceneState.exploded ? 3.5 : 0.4;
+          const mil = Math.floor(y / 5);
+          const reg = y - mil;
+          const coreLen = 14 + reg * (5 + gap) + mil * (8 + gap) + 10 + gap * 2;
+          const centerX = -(coreLen * 0.45);
+          buildCoreAt(B, [centerX, 0, 0], y, sceneState.exploded);
+          cam.target = [0, 0, 34];
+          if (!params.get('dist')) cam.dist = y <= 5 ? 185 : (y <= 12 ? 225 : (sceneState.exploded ? 355 : 295));
+        } else if (sceneState.mode === 'lineup') {
+          titleEl.textContent = 'Все 6 рубежей в едином масштабе: 1, 3, 5, 10, 20, 30 лет';
+          const stages = [1, 3, 5, 10, 20, 30];
+          const positions = [
+            [-190, -70], [-45, -70], [115, -70],
+            [-195, 65],  [-45, 65],  [115, 65],
+          ];
+          stages.forEach((yr, idx) => {
+            const [bx, by] = positions[idx];
+            buildCoreAt(B, [bx, by, 0], yr, false, { noGap8: true });
+          });
+          cam.target = [25, -2, 28];
+          if (!params.get('dist')) cam.dist = 535;
+          if (!params.get('pitch')) cam.pitch = 0.50;
+          if (!params.get('yaw')) cam.yaw = -0.18;
+        } else if (sceneState.mode === 'rings') {
+          titleEl.textContent = 'Детали 1:1 — годовое кольцо (Ø 45 мм) и юбилей (Ø 50 мм)';
+          const ax1 = vNorm([0.55, 0.72, 0.15]);
+          const u1 = vNorm(vCross(ax1, [0, 0, 1]));
+          const v1 = vCross(ax1, u1);
+          B.addRing([-60, 0, 28], ax1, u1, v1, 6, 6, 22.5, 'walnut', {
+            v0: Math.PI - 0.15, v1: Math.PI + 0.15, vw: 0.18, seg: 64, ch: 0.6
+          });
+          const ax2 = vNorm([-0.55, 0.72, 0.15]);
+          const u2 = vNorm(vCross(ax2, [0, 0, 1]));
+          const v2 = vCross(ax2, u2);
+          B.addRing([0, 0, 28], ax2, u2, v2, 6, 6, 22.5, 'graphite', {
+            v0: Math.PI - 0.15, v1: Math.PI + 0.15, vw: 0.18, seg: 64, ch: 0.6
+          });
+          const ax3 = vNorm([0.42, 0.80, 0.18]);
+          const u3 = vNorm(vCross(ax3, [0, 0, 1]));
+          const v3 = vCross(ax3, u3);
+          B.addRing([58, 0, 28], ax3, u3, v3, 9, 6, 25.0, 'gold', { seg: 64, ch: 0.7 });
+          cam.target = [4, 0, 28];
+          if (!params.get('dist')) cam.dist = 185;
+          if (!params.get('yaw')) cam.yaw = 0.0;
+          if (!params.get('pitch')) cam.pitch = 0.22;
+        } else if (sceneState.mode === 'box') {
+          titleEl.textContent = 'Стартовый бокс запуска для сотрудника со стажем 8 лет';
+          B.addBox(-122, 138, -72, 72, 0, 18, 'kraft', 1.2);
+          B.addBox(-116, 132, -66, 66, 14, 21, 'foam', 0.6);
+          B.addPrism(
+            [[-122, 68, 18], [138, 68, 18], [138, 72, 18], [-122, 72, 18]],
+            [[-122, 106, 120], [138, 106, 120], [138, 110, 120], [-122, 110, 120]],
+            'kraft'
+          );
+          const axH = [1, 0, 0], uh = [0, 1, 0], vh = [0, 0, 1];
+          // Stand + cradle neck + pre-assembled 1-5 starter block cleanly joined on left side of box
+          B.addBox(-98, -22, -40, 14, 20, 29, 'walnut', 1.0);
+          B.addBox(-88, -68, -22, -2, 28, 36, 'graphite', 0.5);
+          let bx = -92;
+          B.addRing([bx, -12, 46], axH, uh, vh, 12, 6, 22.8, 'graphite', { solid: true }); bx += 12.5;
+          for (let i = 1; i <= 5; i++) {
+            const isM = i === 5;
+            const l = isM ? 8 : 5;
+            B.addRing([bx, -12, 46], axH, uh, vh, l, 6, isM ? 25 : 22.5, isM ? 'gold' : (i%2 ? 'walnut' : 'graphite'), {
+              v0: veinAngle(i-0.5), v1: veinAngle(i+0.5), vw: isM ? 0.16 : 0.12
+            });
+            bx += l + 0.5;
+          }
+          // 3 separate rings (6, 7, 8) cleanly spaced in front-right without touching
+          const upAx = [0, 0, 1], upU = [1, 0, 0], upV = [0, 1, 0];
+          [6, 7, 8].forEach((yr, idx) => {
+            const rx = 2 + idx * 52;
+            const ry = -28;
+            B.addRing([rx, ry, 21.5], upAx, upU, upV, 5.5, 6, 22.5, yr % 2 ? 'walnut' : 'graphite', {
+              v0: -Math.PI*0.5, v1: -Math.PI*0.5, vw: 0.16
+            });
+          });
+          // M6 extension rod + end cap cleanly spaced at top-right
+          B.addRing([0, 32, 26], axH, uh, vh, 46, 0, 4.5, 'steel', { solid: true, seg: 24 });
+          B.addRing([92, 32, 21.5], upAx, upU, upV, 9, 0, 22.8, 'graphite', { solid: true });
+          cam.target = [6, 4, 34];
+          if (!params.get('dist')) cam.dist = 325;
+          if (!params.get('pitch')) cam.pitch = 0.62;
+          if (!params.get('yaw')) cam.yaw = -0.15;
+        } else if (sceneState.mode === 'parts') {
+          titleEl.textContent = 'Отдельные детали конструкции (подставка, кронштейн, ось М6, удлинитель, кольца, колпачок)';
+          // Row 1 (front): stand base, cradle neck, anchor collar, cap
+          B.addBox(-175, -85, -75, -15, 0, 12, 'walnut', 1.4);
+          B.addBox(-117, -91, -75.5, -73.5, 3.5, 8.5, 'gold', 0.3);
+          B.addPrism(
+            [[-55, -55, 0], [-29, -55, 0], [-29, -35, 0], [-55, -35, 0]],
+            [[-61, -54, 32], [-43, -54, 35], [-43, -36, 35], [-61, -36, 32]],
+            'graphite'
+          );
+          const upAx = [0, 0, 1], upU = [1, 0, 0], upV = [0, 1, 0];
+          const xAx = [1, 0, 0], xU = [0, 1, 0], xV = [0, 0, 1];
+          // Left anchor collar & right end cap
+          B.addRing([25, -45, 16], xAx, xU, xV, 14, 6, 23, 'graphite', { solid: true, ch: 0.6, seg: 64 });
+          B.addRing([95, -45, 16], xAx, xU, xV, 10, 0, 22.8, 'graphite', { solid: true, ch: 0.6, seg: 64 });
+          B.addRing([104.2, -45, 16], xAx, xU, xV, 1.5, 0, 7.5, 'gold', { solid: true, ch: 0.3, seg: 32 });
+          // Row 2 (back): M6 rod, M6 extension, 5mm walnut, 5mm graphite, 8mm gold milestone
+          B.addRing([-170, 35, 12], xAx, xU, xV, 65, 0, 5.6, 'steel', { solid: true, seg: 32 });
+          B.addRing([-105, 35, 12], xAx, xU, xV, 7, 0, 3.8, 'gold', { solid: true, seg: 28 });
+          B.addRing([-60, 35, 12], xAx, xU, xV, 35, 0, 5.6, 'steel', { solid: true, seg: 32 });
+          B.addRing([-25, 35, 12], xAx, xU, xV, 7, 0, 3.8, 'gold', { solid: true, seg: 28 });
+
+          const tiltAx = vNorm([0.35, 0.85, 0.25]), tU = vNorm(vCross(tiltAx, upAx)), tV = vCross(tiltAx, tU);
+          B.addRing([28, 32, 22], tiltAx, tU, tV, 6, 6, 22.5, 'walnut', { v0: Math.PI, v1: Math.PI, vw: 0.17, seg: 64 });
+          B.addRing([85, 32, 22], tiltAx, tU, tV, 6, 6, 22.5, 'graphite', { v0: Math.PI, v1: Math.PI, vw: 0.17, seg: 64 });
+          B.addRing([142, 32, 24], tiltAx, tU, tV, 9, 6, 25.0, 'gold', { seg: 64, ch: 0.65 });
+
+          cam.target = [-10, -5, 22];
+          if (!params.get('dist')) cam.dist = 395;
+          if (!params.get('pitch')) cam.pitch = 0.52;
+          if (!params.get('yaw')) cam.yaw = -0.14;
+        }
+
+        vertexCount = B.upload();
+      }
+
+      function render() {
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.round(canvas.clientWidth * dpr);
+        const h = Math.round(canvas.clientHeight * dpr);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        gl.viewport(0, 0, w, h);
+        gl.enable(gl.DEPTH_TEST);
+
+        // Parse hex bg
+        if (bgParam === 'transparent') {
+          gl.clearColor(0, 0, 0, 0);
+        } else {
+          const hx = bgParam.replace('#', '');
+          const r = parseInt(hx.slice(0,2), 16) / 255;
+          const g = parseInt(hx.slice(2,4), 16) / 255;
+          const b = parseInt(hx.slice(4,6), 16) / 255;
+          gl.clearColor(r, g, b, 1);
+        }
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+        const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+        const eye = [
+          cam.target[0] + cam.dist * cp * sy,
+          cam.target[1] - cam.dist * cp * cy,
+          cam.target[2] + cam.dist * sp,
+        ];
+
+        const proj = mat4Perspective(36 * Math.PI / 180, w / Math.max(h, 1), 5, 1500);
+        const view = mat4LookAt(eye, cam.target, [0, 0, 1]);
+        const mvp = mat4Mul(proj, view);
+        const ident = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+
+        gl.uniformMatrix4fv(uMVP, false, mvp);
+        gl.uniformMatrix4fv(uModel, false, ident);
+        gl.uniform3fv(uCamPos, new Float32Array(eye));
+        gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
+      }
+
+      // Interactive pointer orbit
+      let dragging = false, lx = 0, ly = 0;
+      canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        cam.yaw -= (e.clientX - lx) * 0.008;
+        cam.pitch = Math.max(-0.4, Math.min(1.25, cam.pitch + (e.clientY - ly) * 0.008));
+        lx = e.clientX; ly = e.clientY;
+        render();
+      });
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        cam.dist = Math.max(85, Math.min(520, cam.dist * (e.deltaY > 0 ? 1.08 : 0.92)));
+        render();
+      }, { passive: false });
+
+      // Controls
+      const btns = document.querySelectorAll('#controls .btn');
+      function clearActives() { btns.forEach(b => b.classList.remove('active')); }
+      btns.forEach((b) => {
+        b.addEventListener('click', () => {
+          if (b.dataset.mode === 'core') {
+            sceneState.mode = 'core';
+            sceneState.years = Number(b.dataset.y);
+            clearActives();
+            b.classList.add('active');
+            if (sceneState.exploded) document.getElementById('btnExplode').classList.add('active');
+            cam.yaw = -0.35; cam.pitch = 0.32;
+            cam.dist = sceneState.years <= 5 ? 165 : (sceneState.years <= 12 ? 195 : 245);
+          } else if (b.id === 'btnExplode') {
+            sceneState.mode = 'core';
+            sceneState.exploded = !sceneState.exploded;
+            b.classList.toggle('active', sceneState.exploded);
+          } else if (b.id === 'btnParts') {
+            sceneState.mode = 'parts';
+            sceneState.exploded = false;
+            clearActives(); b.classList.add('active');
+            cam.yaw = -0.14; cam.pitch = 0.52; cam.dist = 395;
+          } else if (b.id === 'btnLineup') {
+            sceneState.mode = 'lineup';
+            sceneState.exploded = false;
+            clearActives(); b.classList.add('active');
+            cam.yaw = -0.22; cam.pitch = 0.45; cam.dist = 370;
+          } else if (b.id === 'btnRings') {
+            sceneState.mode = 'rings';
+            clearActives(); b.classList.add('active');
+            cam.yaw = 0.0; cam.pitch = 0.22; cam.dist = 148;
+          } else if (b.id === 'btnBox') {
+            sceneState.mode = 'box';
+            clearActives(); b.classList.add('active');
+            cam.yaw = -0.18; cam.pitch = 0.62; cam.dist = 240;
+          }
+          rebuildScene();
+          render();
+        });
+      });
+
+      window.addEventListener('resize', render);
+      rebuildScene();
+      render();
+    })();
+  </script>
+</body>
+</html>

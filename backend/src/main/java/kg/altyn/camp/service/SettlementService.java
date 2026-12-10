@@ -458,18 +458,24 @@ public class SettlementService {
             ch.add(t); check.add(t); if (e != null) e.shift = n.shift;
         }
         if (differs(o.sex, n.sex)) { String t = "пол " + ruSex(o.sex) + " → " + ruSex(n.sex); ch.add(t); check.add(t); if (e != null) e.sex = n.sex; }
+        // Значение, которое система не поняла, не пропадает молча: комендант видит, что оно не внесено.
+        String skipped = null;
         if (differs(o.campRaw, n.campRaw)) {
             String camp = Norm.camp(n.campRaw, camps);
             if (camp != null && e != null && !camp.equals(e.camp)) {
                 String t = "лагерь " + e.camp + " → " + camp;
                 ch.add(t); check.add(t); e.camp = camp;
-            }
+            } else if (camp == null && n.campRaw != null && !n.campRaw.isBlank())
+                skipped = "лагерь «" + n.campRaw.strip() + "» не распознан — не внесено" + (e != null && e.camp != null ? ", в базе остался " + e.camp : "");
         }
         if (arrival && n.dateOut != null && !n.dateOut.equals(o.dateOut)) {
             ch.add("выезд по плану " + day(o.dateOut) + " → " + day(n.dateOut));
             if (s != null) s.plannedOut = n.dateOut;
         }
-        if (ch.isEmpty()) return;
+        if (ch.isEmpty()) {
+            if (skipped != null) res.done.add(who(n.fio != null ? n.fio : o.fio, n.tab) + ": " + skipped);
+            return;
+        }
         if (e != null) state.employees.save(e);
         if (s != null) state.stays.save(s);
         for (Item it : plan.items) {
@@ -480,7 +486,9 @@ public class SettlementService {
             if (arrival && n.dateOut != null) it.dateOut = n.dateOut;
         }
         String name = who(n.fio != null ? n.fio : o.fio, n.tab);
-        res.done.add(name + ": " + String.join(", ", ch));
+        res.done.add(name + ": " + String.join(", ", ch) + (skipped != null ? "; " + skipped : ""));
+        // Человек узнаёт, что отдел кадров изменил его данные: сообщение приходит на его экран.
+        if (e != null) state.notify(n.tab, "Отдел кадров изменил ваши данные в списке на вахту: " + String.join(", ", ch) + ". Если это ошибка, сообщите коменданту.");
         if (!check.isEmpty() && s != null && e != null) checks.add(new Check(n.tab, wasSex, wasShift, wasCamp, check));
     }
 
