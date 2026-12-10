@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Карта комнат</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .cols { display: grid; grid-template-columns: 1fr 348px; gap: var(--sp-6); align-items: start; }
+  .stats { grid-template-columns: repeat(4, 1fr); }
+  .stat { min-height: 104px; }
+  .bld { display: flex; gap: var(--sp-3); }
+  .bld__i { flex: 1; background: var(--corp-white); border-radius: var(--radius-lg); padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2); }
+  .bld__i--on { background: var(--ink); color: var(--corp-white); }
+  .bld__i b { font-family: var(--font-number); font-size: var(--fs-h3); line-height: 1; font-weight: 700; }
+  .bld__i .cap { line-height: 1.3; min-height: 2.6em; }
+  .bld__i--on .cap { color: var(--corp-light-gray); }
+  .bld__free { font-size: var(--fs-caption); display: flex; justify-content: space-between; }
+  .floor { margin-top: var(--sp-5); }
+  .floor:first-of-type { margin-top: 0; }
+  .floor__t { display: flex; align-items: baseline; gap: var(--sp-3); margin-bottom: var(--sp-3); font-size: var(--fs-body-sm); font-weight: 500; }
+  .floor__t span { font-weight: 400; font-size: var(--fs-caption); color: var(--fg-secondary); }
+  .rooms { display: grid; grid-template-columns: repeat(10, 1fr); gap: var(--sp-2); }
+  .room { border-radius: var(--radius-md); padding: var(--sp-2) var(--sp-2) var(--sp-2); height: 54px; display: flex; flex-direction: column; justify-content: space-between; font-family: var(--font-number); font-size: var(--fs-body-sm); font-weight: 700; line-height: 1; position: relative; }
+  .room--d { background: var(--corp-yellow-soft); }
+  .room--n { background: var(--controls-primary); color: var(--corp-white); }
+  .room--e { background: var(--corp-white); box-shadow: inset 0 0 0 1px var(--corp-gray-300); }
+  .room--r { background: var(--corp-white); box-shadow: inset 0 0 0 1.5px var(--corp-avariya); color: var(--corp-avariya); }
+  .room--sel { outline: 2px solid var(--corp-orange); outline-offset: 2px; }
+  .dots { display: flex; gap: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .dot--free { background: transparent; box-shadow: inset 0 0 0 1.5px var(--status-norma); }
+  .room--r .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--corp-avariya); }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); white-space: nowrap; font-size: var(--fs-caption); color: var(--fg-secondary); margin-top: var(--sp-5); padding-top: var(--sp-4); border-top: 1px solid var(--corp-gray-200); }
+  .legend span { display: inline-flex; align-items: center; gap: var(--sp-2); }
+  .sw { width: 16px; height: 16px; border-radius: 4px; display: inline-block; }
+  .bed { padding: var(--sp-3) 0; border-bottom: 1px solid var(--corp-gray-200); display: flex; flex-direction: column; gap: var(--sp-1); }
+  .bed:last-of-type { border-bottom: 0; }
+  .bed__n { font-size: var(--fs-caption); color: var(--fg-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+  .bed__who { font-size: var(--fs-body-sm); font-weight: 500; }
+  .tagrow { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin: var(--sp-3) 0 var(--sp-2); }
+  .log { background: var(--corp-gray-100); border-radius: var(--radius-md); padding: var(--sp-3) var(--sp-4); font-size: var(--fs-caption); line-height: 1.45; color: var(--fg-secondary); margin-top: var(--sp-4); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <img class="side__logo" src="ds/assets/logo-mono-white.svg" alt="Альянс Алтын">
+    <nav class="side__nav">
+      <div class="side__label">Комендант</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>Расселение <span class="cnt">4</span></div>
+      <div class="side__item side__item--on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Карта комнат</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 15c1.6.9 2.7 2.6 3 5"/></svg>Жильцы</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.500 6.500a4 4 0 0 0-5 5L4 17v3h3l5.500-5.500a4 4 0 0 0 5-5L15 12l-3-3z"/></svg>Поломки</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>Журнал правок</div>
+    </nav>
+    <div class="side__user">Абдылдаев Руслан<small>Комендант · Пионерский лагерь</small></div>
+  </aside>
+
+  <main class="main">
+    <div class="head">
+      <div>
+        <h1>Карта комнат</h1>
+        <div class="head__sub">Состояние на утро 10.12.2026</div>
+      </div>
+      <div class="head__actions">
+        <div class="tabs"><span class="tab tab--on">Пионерский лагерь</span><span class="tab">Лагерь 2700</span></div>
+      </div>
+    </div>
+
+    <div class="bld">
+      <div class="bld__i"><b>П1</b><div class="cap">Инженеры и руководители</div><div class="bar"><span style="width:93.3%"></span></div><div class="bld__free"><span class="num">56 из 60</span><span>свободно <b class="num" style="font-size:inherit">4</b></span></div></div>
+      <div class="bld__i bld__i--on"><b>П2</b><div class="cap">Фабрика, энергетика, ремонт</div><div class="bar" style="background:var(--corp-dark-gray)"><span style="width:95.7%"></span><span class="rep" style="width:1.4%"></span></div><div class="bld__free"><span class="num">134 из 140</span><span>свободно <b class="num" style="font-size:inherit">4</b></span></div></div>
+      <div class="bld__i"><b>П3</b><div class="cap">Транспорт, хозслужба; 2-й этаж женский</div><div class="bar"><span style="width:93%"></span></div><div class="bld__free"><span class="num">93 из 100</span><span>свободно <b class="num" style="font-size:inherit">7</b></span></div></div>
+      <div class="bld__i"><b>П4</b><div class="cap">Гости и подрядчики</div><div class="bar"><span style="width:2%"></span></div><div class="bld__free"><span class="num">1 из 50</span><span>свободно <b class="num" style="font-size:inherit">49</b></span></div></div>
+    </div>
+
+    <div class="sec"><span class="sec__t">Корпус П2</span><span class="sec__line"><i class="cross"></i><i class="cross"></i><i class="cross"></i></span></div>
+
+    <div class="cols">
+      <div style="display:flex;flex-direction:column;gap:var(--sp-3)">
+        <div class="stats">
+          <div class="stat"><div class="stat__label">Мест</div><div class="stat__value stat__value--ink">140</div></div>
+          <div class="stat"><div class="stat__label">Занято</div><div class="stat__value stat__value--ink">134</div></div>
+          <div class="stat stat--yellow"><div class="stat__label">Свободно</div><div class="stat__value">4</div></div>
+          <div class="stat"><div class="stat__label">На ремонте</div><div class="stat__value stat__value--alarm">2 <span class="stat__unit">места</span></div></div>
+        </div>
+        <div class="card" id="map"></div>
+      </div>
+
+      <div class="card">
+        <div class="card__head" style="margin-bottom:0"><span class="card__title num" style="font-weight:700">П2-214</span><span class="badge badge--norma">Работает</span></div>
+        <div class="tagrow"><span class="tag tag--night">Ночная смена</span><span class="tag tag--ghost">2 этаж</span><span class="tag tag--ghost">3 места</span></div>
+        <div class="bed">
+          <span class="bed__n">Место 1</span>
+          <div class="row"><span class="bed__who">Соколов Николай</span><span class="link">Переселить</span></div>
+          <span class="cap">На вахте до 20.12 · сменщик Шаршенов Нурсултан, дома</span>
+        </div>
+        <div class="bed">
+          <span class="bed__n">Место 2</span>
+          <div class="row"><span class="bed__who">Никитин Дмитрий</span><span class="link">Переселить</span></div>
+          <span class="cap">На вахте до 20.12 · сменщик Токтогулов Бекжан, дома</span>
+        </div>
+        <div class="bed">
+          <span class="bed__n">Место 3</span>
+          <div class="row"><span class="bed__who">Жээнбеков Эрлан</span><span class="link">Переселить</span></div>
+          <span class="cap">На вахте до 12.12 · сменщик Мырзаканов Айбек, заезд 12.12</span>
+        </div>
+        <span class="btn btn--outline btn--small btn--block" style="margin-top:var(--sp-3)">Закрыть комнату на ремонт</span>
+        <div class="log"><b style="font-weight:500;color:var(--ink)">Журнал правок</b><br>09.12, 14:20 · Абдылдаев Р.: комната П2-308 закрыта на ремонт, жильцов нет.</div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+// Данные корпуса П2 из комнаты.csv, койко_места.csv и заселение_на_10.12.2026.csv: [номер, этаж, мест, занято, смена]
+var R=[["101",1,3,3,"Д"],["102",1,3,3,"Д"],["103",1,3,3,"Д"],["104",1,3,3,"Д"],["105",1,3,3,"Д"],["106",1,3,3,"Д"],["107",1,3,3,"Д"],["108",1,3,3,"Д"],["109",1,3,3,"Д"],["110",1,3,3,"Д"],["111",1,3,3,"Д"],["112",1,3,3,"Д"],["113",1,3,3,"Д"],["114",1,3,3,"Д"],["115",1,3,3,"Д"],["116",1,3,3,"Д"],["117",1,3,3,"Д"],["118",1,3,3,"Д"],["119",1,3,3,"Д"],["120",1,3,3,"Д"],["201",2,3,3,"Д"],["202",2,3,3,"Д"],["203",2,3,3,"Д"],["204",2,3,3,"Д"],["205",2,3,3,"Н"],["206",2,3,3,"Н"],["207",2,3,3,"Н"],["208",2,3,3,"Н"],["209",2,3,3,"Н"],["210",2,3,3,"Н"],["211",2,3,3,"Н"],["212",2,3,3,"Н"],["213",2,3,3,"Н"],["214",2,3,3,"Н"],["215",2,3,3,"Н"],["216",2,3,3,"Н"],["217",2,3,3,"Н"],["218",2,3,3,"Н"],["219",2,3,3,"Н"],["220",2,3,3,"Н"],["301",3,2,2,"Н"],["302",3,2,2,"Н"],["303",3,2,2,"Н"],["304",3,2,2,"Н"],["305",3,2,2,"Н"],["306",3,2,2,"Н"],["307",3,2,2,"Н"],["308",3,2,0,"r"],["309",3,2,0,"-"],["310",3,2,0,"-"]];
+var cls={"Д":"d","Н":"n","-":"e","r":"r"}, html="";
+[3,2,1].forEach(function(f){
+  var rs=R.filter(function(r){return r[1]===f}), beds=rs.reduce(function(s,r){return s+r[2]},0), occ=rs.reduce(function(s,r){return s+r[3]},0);
+  html+='<div class="floor"><div class="floor__t">'+f+' этаж <span>'+rs.length+' комнат · занято '+occ+' из '+beds+'</span></div><div class="rooms">';
+  rs.forEach(function(r){
+    var d=""; for(var i=0;i<r[2];i++) d+='<i class="dot'+(i<r[3]?'':' dot--free')+'"></i>';
+    html+='<div class="room room--'+cls[r[4]]+(r[0]==="214"?" room--sel":"")+'">'+r[0]+'<div class="dots">'+d+'</div></div>';
+  });
+  html+='</div></div>';
+});
+html+='<div class="legend"><span><i class="sw" style="background:var(--corp-yellow-soft)"></i>Дневная смена</span><span><i class="sw" style="background:var(--controls-primary)"></i>Ночная смена</span><span><i class="sw" style="box-shadow:inset 0 0 0 1px var(--corp-gray-300)"></i>Пустая комната</span><span><i class="sw" style="box-shadow:inset 0 0 0 1.5px var(--corp-avariya)"></i>На ремонте</span><span><i class="dot" style="background:var(--ink)"></i>Место занято</span><span><i class="dot dot--free"></i>Место свободно</span></div>';
+document.getElementById('map').innerHTML=html;
+</script>
+<script>document.documentElement.setAttribute("data-h",document.documentElement.scrollHeight)</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Руководитель: графики</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .stats { grid-template-columns: repeat(4, 1fr); }
+  .two { display: grid; grid-template-columns: 1.500fr 1fr; gap: var(--sp-6); align-items: stretch; }
+  .two--eq { grid-template-columns: 1fr 1fr; }
+  .lg { display: flex; gap: var(--sp-4); font-size: var(--fs-caption); color: var(--fg-secondary); flex-wrap: wrap; }
+  .lg span { white-space: nowrap; }
+  .card__head { flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+  .lg span { display: inline-flex; align-items: center; gap: var(--sp-2); }
+  .lg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  /* Загрузка по дням */
+  .fc { position: relative; height: 220px; display: grid; grid-template-columns: repeat(14, 1fr); gap: var(--sp-2); align-items: end; margin-top: var(--sp-6); padding-top: var(--sp-5); border-bottom: 1px solid var(--corp-gray-300); }
+  .fc__cap { position: absolute; left: 0; right: 0; top: 20px; border-top: 1.500px dashed var(--corp-avariya); }
+  .fc__cap span { position: absolute; right: 0; top: -20px; font-size: var(--fs-caption); color: var(--corp-avariya); background: var(--corp-white); padding-left: var(--sp-2); }
+  .fc__b { background: var(--ink); border-radius: 4px 4px 0 0; position: relative; }
+  .fc__b--hot { background: var(--corp-avariya); }
+  .fc__b--list { background: var(--corp-yellow); }
+  .fc__b b { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-family: var(--font-number); font-size: 11px; font-weight: 700; }
+  .fc__x { display: grid; grid-template-columns: repeat(14, 1fr); gap: var(--sp-2); margin-top: var(--sp-2); font-family: var(--font-number); font-size: 11px; color: var(--fg-secondary); text-align: center; }
+  .fc__x b { color: var(--ink); }
+  .warnline { display: flex; gap: var(--sp-3); align-items: flex-start; background: var(--corp-white); box-shadow: inset 0 0 0 1px var(--corp-avariya); border-radius: var(--radius-lg); padding: var(--sp-4); font-size: var(--fs-body-sm); line-height: 1.4; margin-top: var(--sp-5); }
+  .warnline svg { color: var(--corp-avariya); flex: none; margin-top: 2px; }
+  /* Корпуса */
+  .hb { display: grid; grid-template-columns: 40px 1fr 92px; gap: var(--sp-3); align-items: center; padding: var(--sp-3) 0; font-size: var(--fs-body-sm); }
+  .hb b { font-family: var(--font-number); font-weight: 700; }
+  .hb .bar { height: 14px; }
+  .hb .away { background: var(--corp-yellow); }
+  .hb span.r { text-align: right; font-size: var(--fs-caption); color: var(--fg-secondary); }
+  /* Спорт */
+  .wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--sp-4); align-items: end; height: 170px; margin-top: var(--sp-5); border-bottom: 1px solid var(--corp-gray-300); }
+  .wk__d { display: flex; align-items: flex-end; gap: 4px; height: 100%; }
+  .wk__d i { flex: 1; border-radius: 4px 4px 0 0; display: block; }
+  .wk__x { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--sp-4); margin-top: var(--sp-2); font-size: var(--fs-caption); color: var(--fg-secondary); text-align: center; }
+  .tip { font-size: var(--fs-caption); color: var(--fg-secondary); line-height: 1.4; border-left: 2px solid var(--corp-orange); padding-left: var(--sp-3); margin-top: var(--sp-4); }
+  .tip b { color: var(--ink); font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <img class="side__logo" src="ds/assets/logo-mono-white.svg" alt="Альянс Алтын">
+    <nav class="side__nav">
+      <div class="side__label">Руководитель</div>
+      <div class="side__item side__item--on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Обзор</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Карта комнат</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/></svg>Жильцы</div>
+    </nav>
+    <div class="side__user">Бакиев Кубан<small>Руководитель</small></div>
+  </aside>
+
+  <main class="main">
+    <div class="head">
+      <div>
+        <h1>Лагеря в графиках</h1>
+        <div class="head__sub">Состояние на 12.12.2026 и две недели вперёд по спискам отдела кадров и броням гостей</div>
+      </div>
+      <div class="head__actions"><span class="btn btn--outline btn--small"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Выгрузить в Excel</span></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat stat--dark"><div class="stat__label">Проживает сейчас</div><div class="stat__value">511 <span class="stat__unit">из 600 мест</span></div></div>
+      <div class="stat stat--yellow"><div class="stat__label">Свободно сегодня</div><div class="stat__value stat__value--ink">83</div></div>
+      <div class="stat"><div class="stat__label">День с нехваткой мест</div><div class="stat__value stat__value--alarm">16.12 <span class="stat__unit">П4, не хватит 1</span></div></div>
+      <div class="stat"><div class="stat__label">Открытых заявок о поломках</div><div class="stat__value stat__value--ink">3 <span class="stat__unit">1 срочная</span></div></div>
+    </div>
+
+    <div class="two">
+      <div class="card">
+        <div class="card__head"><div class="card__title">Загрузка по дням вперёд</div>
+          <div class="lg"><span><i style="background:var(--ink)"></i>занято мест</span><span><i style="background:var(--corp-yellow)"></i>день пересменки</span><span><i style="background:var(--corp-avariya)"></i>мест не хватает</span></div></div>
+        <div class="fc">
+          <div class="fc__cap"><span>всего мест с учётом ремонта: 594</span></div>
+          <div class="fc__b fc__b--list" style="height:74%"><b>513</b></div><div class="fc__b" style="height:74%"></div><div class="fc__b" style="height:81%"><b>563</b></div><div class="fc__b" style="height:81%"></div>
+          <div class="fc__b fc__b--hot" style="height:86%"><b>595</b></div><div class="fc__b" style="height:85%"></div><div class="fc__b" style="height:85%"></div><div class="fc__b" style="height:85%"></div>
+          <div class="fc__b fc__b--list" style="height:76%"><b>527</b></div><div class="fc__b" style="height:76%"></div><div class="fc__b" style="height:76%"></div><div class="fc__b fc__b--list" style="height:77%"><b>534</b></div>
+          <div class="fc__b" style="height:77%"></div><div class="fc__b" style="height:77%"></div>
+        </div>
+        <div class="fc__x"><span><b>12</b></span><span>13</span><span>14</span><span>15</span><span><b>16</b></span><span>17</span><span>18</span><span>19</span><span><b>20</b></span><span>21</span><span>22</span><span><b>23</b></span><span>24</span><span>25</span></div>
+        <div class="warnline"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v5M12 18h.01"/></svg>
+          <span><b style="font-weight:500">16.12 в гостевом корпусе П4 не хватит одного места.</b> С 14.12 заезжает делегация из 50 гостей, а одно место занято сотрудником по решению коменданта. Свободные места есть в П1 и П3.</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card__head"><div class="card__title">Заполненность корпусов</div></div>
+        <div class="lg" style="margin-bottom:var(--sp-3)"><span><i style="background:var(--ink)"></i>занято</span><span><i style="background:var(--corp-yellow)"></i>ждёт жильца</span><span><i style="background:var(--corp-avariya)"></i>ремонт</span><span><i style="background:var(--corp-gray-200)"></i>свободно</span></div>
+        <div class="hb"><b>П1</b><div class="bar"><span class="dark" style="width:93%"></span></div><span class="r">свободно <b>4</b></span></div>
+        <div class="hb"><b>П2</b><div class="bar"><span class="dark" style="width:96%"></span><span class="rep" style="width:1.5%"></span></div><span class="r">свободно <b>4</b></span></div>
+        <div class="hb"><b>П3</b><div class="bar"><span class="dark" style="width:92%"></span></div><span class="r">свободно <b>8</b></span></div>
+        <div class="hb"><b>П4</b><div class="bar"><span class="dark" style="width:2%"></span></div><span class="r">свободно <b>49</b></span></div>
+        <div class="hb"><b>Л1</b><div class="bar"><span class="dark" style="width:92%"></span><span class="rep" style="width:1.6%"></span></div><span class="r">свободно <b>8</b></span></div>
+        <div class="hb"><b>Л2</b><div class="bar"><span class="dark" style="width:90%"></span></div><span class="r">свободно <b>12</b></span></div>
+        <div class="tip"><b>П2 заполнен на 96%.</b> Новым рабочим ЗИФ и ремонтной службы места в своём корпусе скоро не хватит.</div>
+      </div>
+    </div>
+
+    <div class="two two--eq">
+      <div class="card">
+        <div class="card__head"><div class="card__title">Спорт: записалось и пришло</div>
+          <div class="lg"><span><i style="background:var(--corp-gray-300)"></i>мест</span><span><i style="background:var(--corp-yellow)"></i>записалось</span><span><i style="background:var(--status-norma)"></i>пришло</span></div></div>
+        <div class="wk">
+          <div class="wk__d"><i style="height:100%;background:var(--corp-gray-300)"></i><i style="height:62%;background:var(--corp-yellow)"></i><i style="height:51%;background:var(--status-norma)"></i></div>
+          <div class="wk__d"><i style="height:100%;background:var(--corp-gray-300)"></i><i style="height:48%;background:var(--corp-yellow)"></i><i style="height:40%;background:var(--status-norma)"></i></div>
+          <div class="wk__d"><i style="height:100%;background:var(--corp-gray-300)"></i><i style="height:71%;background:var(--corp-yellow)"></i><i style="height:60%;background:var(--status-norma)"></i></div>
+          <div class="wk__d"><i style="height:100%;background:var(--corp-gray-300)"></i><i style="height:44%;background:var(--corp-yellow)"></i><i style="height:33%;background:var(--status-norma)"></i></div>
+          <div class="wk__d"><i style="height:100%;background:var(--corp-gray-300)"></i><i style="height:66%;background:var(--corp-yellow)"></i><i style="height:49%;background:var(--status-norma)"></i></div>
+          <div class="wk__d"><i style="height:100%;background:var(--corp-gray-300)"></i><i style="height:97%;background:var(--corp-yellow)"></i><i style="height:88%;background:var(--status-norma)"></i></div>
+          <div class="wk__d"><i style="height:100%;background:var(--corp-gray-300)"></i><i style="height:83%;background:var(--corp-yellow)"></i><i style="height:70%;background:var(--status-norma)"></i></div>
+        </div>
+        <div class="wk__x"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+        <div class="tip"><b>По субботам мест почти нет</b>, а по четвергам зал заполнен меньше чем наполовину. Футбол в субботу в 21:00 стоит продублировать.</div>
+      </div>
+
+      <div class="card">
+        <div class="card__head"><div class="card__title">Поломки за месяц</div><span class="cap">27 заявок · в среднем устраняются за 1,4 дня</span></div>
+        <div class="hb" style="grid-template-columns:110px 1fr 40px"><span>Сантехника</span><div class="bar"><span class="dark" style="width:78%"></span></div><b style="text-align:right">11</b></div>
+        <div class="hb" style="grid-template-columns:110px 1fr 40px"><span>Электрика</span><div class="bar"><span class="dark" style="width:50%"></span></div><b style="text-align:right">7</b></div>
+        <div class="hb" style="grid-template-columns:110px 1fr 40px"><span>Техника</span><div class="bar"><span class="dark" style="width:36%"></span></div><b style="text-align:right">5</b></div>
+        <div class="hb" style="grid-template-columns:110px 1fr 40px"><span>Мебель</span><div class="bar"><span class="dark" style="width:21%"></span></div><b style="text-align:right">3</b></div>
+        <div class="hb" style="grid-template-columns:110px 1fr 40px"><span>Отопление</span><div class="bar"><span class="dark" style="width:7%"></span></div><b style="text-align:right">1</b></div>
+        <div class="tip"><b>Шесть заявок по сантехнике — из корпуса П2, второй этаж.</b> Похоже на общую причину, а не на отдельные поломки.</div>
+      </div>
+    </div>
+    <div class="foot">Данные в макете условные.</div>
+  </main>
+</div>
+<script>document.documentElement.setAttribute("data-h",document.documentElement.scrollHeight)</script>
+</body>
+</html>

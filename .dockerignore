@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/target
+**/.localdb
+.git
+docs
+.env
+backend/src/main/resources/static

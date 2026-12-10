@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Комендант: первый вход</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
+  .how__i { background: var(--corp-white); border-radius: var(--radius-card); padding: var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-3); position: relative; }
+  .how__n { font-family: var(--font-number); font-weight: 700; font-size: var(--fs-number-2); line-height: 1; color: var(--corp-orange); }
+  .how__i h3 { font-size: var(--fs-h4); line-height: var(--lh-h4); font-weight: 500; margin: 0; }
+  .how__i p { margin: 0; font-size: var(--fs-body-sm); line-height: 1.45; color: var(--fg-secondary); }
+  .how__i--on { background: var(--corp-yellow); }
+  .how__i--on .how__n, .how__i--on p { color: var(--ink); }
+  .how__arrow { position: absolute; right: -18px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; background: var(--corp-gray-100); color: var(--fg-secondary); display: flex; align-items: center; justify-content: center; z-index: 1; }
+  .drop { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); text-align: center; padding: var(--sp-12) var(--sp-6); border-radius: var(--radius-lg); background: var(--corp-yellow-soft); box-shadow: inset 0 0 0 2px var(--corp-yellow); }
+  .drop b { font-weight: 500; font-size: var(--fs-body); }
+  .cols { display: grid; grid-template-columns: 1fr 356px; gap: var(--sp-6); align-items: start; }
+  .q { display: flex; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--corp-gray-200); font-size: var(--fs-body-sm); line-height: 1.4; }
+  .q:last-child { border-bottom: 0; padding-bottom: 0; }
+  .q svg { flex: none; color: var(--corp-orange); margin-top: 2px; }
+  .q b { font-weight: 500; display: block; }
+  .q span span { color: var(--fg-secondary); }
+  .hide { display: flex; justify-content: space-between; align-items: center; }
+  .fab { position: fixed; right: var(--sp-8); bottom: var(--sp-8); display: flex; align-items: center; gap: var(--sp-3); background: var(--ink); color: var(--corp-white); border-radius: var(--radius-pill); padding: var(--sp-2) var(--sp-5) var(--sp-2) var(--sp-2); font-size: var(--fs-body-sm); box-shadow: var(--shadow-lg); }
+  .fab i { width: 44px; height: 44px; border-radius: 50%; background: var(--corp-yellow); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; }
+  .fab small { display: block; font-size: var(--fs-caption); color: var(--corp-light-gray); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <img class="side__logo" src="ds/assets/logo-mono-white.svg" alt="Альянс Алтын">
+    <nav class="side__nav">
+      <div class="side__label">Комендант</div>
+      <div class="side__item side__item--on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>Расселение</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Карта комнат</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/></svg>Жильцы</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.500 6.500a4 4 0 0 0-5 5L4 17v3h3l5.500-5.500a4 4 0 0 0 5-5L15 12l-3-3z"/></svg>Поломки</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>Журнал правок</div>
+    </nav>
+    <div class="side__user">Абдылдаев Руслан<small>Комендант · Пионерский лагерь</small></div>
+  </aside>
+
+  <main class="main">
+    <div class="head">
+      <div>
+        <h1>Расселение</h1>
+        <div class="head__sub">Здесь вы заселяете людей, которые приезжают на вахту. Система делает это сама, вы проверяете и подтверждаете</div>
+      </div>
+    </div>
+
+    <div class="hide"><div class="sec" style="flex:1"><span class="sec__t">Как это работает</span><span class="sec__line"><i class="cross"></i><i class="cross"></i><i class="cross"></i></span></div><span class="link" style="margin-left:var(--sp-6)">Скрыть подсказку</span></div>
+    <div class="how">
+      <div class="how__i how__i--on"><span class="how__n">1</span><h3>Загрузите список</h3><p>Файл Excel от отдела кадров: кто заезжает и кто выезжает. Ничего перепечатывать не нужно.</p>
+        <span class="how__arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></div>
+      <div class="how__i"><span class="how__n">2</span><h3>Проверьте, кто куда</h3><p>Система покажет место для каждого и объяснит почему. Спорные случаи вынесет отдельно, с вариантами.</p>
+        <span class="how__arrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></div>
+      <div class="how__i"><span class="how__n">3</span><h3>Примените</h3><p>До этого шага ничего не меняется. После — люди заселены, каждому пришло сообщение, вы получаете таблицу Excel.</p></div>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <div class="drop">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+          <b>Перетащите сюда список на вахту</b>
+          <span class="cap">или нажмите, чтобы выбрать файл · Excel с листами «Заезд» и «Выезд»</span>
+          <span class="btn btn--primary btn--small" style="margin-top:var(--sp-3)">Выбрать файл</span>
+        </div>
+        <div class="row" style="margin-top:var(--sp-4);font-size:var(--fs-body-sm)"><span><b style="font-weight:500">Сегодня приезжают только гости?</b> <span class="muted">Список не нужен: система возьмёт брони на выбранную дату.</span></span><span class="btn btn--outline btn--small">Заселить гостей по броням</span></div>
+        <div class="cap" style="margin-top:var(--sp-4);text-align:center">Списков пока нет. После первого расселения здесь появится история: дата, файл, сколько человек заселено.</div>
+      </div>
+
+      <div class="card">
+        <div class="card__head"><div class="card__title">Частые вопросы</div></div>
+        <div class="q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.400-1 1-1 1.700M12 17h.01"/></svg><span><b>А если в файле ошибка?</b><span>Система покажет строку и что с ней не так. Остальных заселит.</span></span></div>
+        <div class="q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.400-1 1-1 1.700M12 17h.01"/></svg><span><b>Могу ли я поселить иначе?</b><span>Да. Любое место меняется вручную, система скажет, какое правило при этом нарушается.</span></span></div>
+        <div class="q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.400-1 1-1 1.700M12 17h.01"/></svg><span><b>Что если загружу файл дважды?</b><span>Ничего страшного: второй раз список на ту же дату не применится.</span></span></div>
+        <div class="q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.400-1 1-1 1.700M12 17h.01"/></svg><span><b>Где посмотреть, кто где живёт?</b><span>Раздел «Карта комнат» слева. Или спросите помощника.</span></span></div>
+      </div>
+    </div>
+    <div class="fab"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><span>Спросить помощника<small>«Сколько свободных мест в Л1?»</small></span></div>
+    <div class="foot">Подсказка показывается при первом входе и возвращается по кнопке «Как это работает».</div>
+  </main>
+</div>
+<script>document.documentElement.setAttribute("data-h",document.documentElement.scrollHeight)</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Обзор лагерей</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .cols { display: grid; grid-template-columns: 1fr 356px; gap: var(--sp-6); align-items: start; }
+  .stats { grid-template-columns: repeat(5, 1fr); }
+  .tbl td.b { width: 150px; }
+  .tbl td.r, .tbl .camp td { white-space: nowrap; }
+  .tbl .camp td { background: var(--corp-gray-100); font-weight: 500; font-size: var(--fs-body-sm); }
+  .tbl .camp td:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+  .tbl .camp td:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+  .tbl td.r, .tbl th.r { text-align: right; }
+  .tbl .code { font-family: var(--font-number); font-weight: 700; font-size: var(--fs-body); }
+  .ev { display: flex; gap: var(--sp-4); padding: var(--sp-3) 0; border-bottom: 1px solid var(--corp-gray-200); font-size: var(--fs-body-sm); line-height: 1.4; }
+  .ev:last-child { border-bottom: 0; padding-bottom: 0; }
+  .ev__d { flex: none; width: 76px; font-family: var(--font-number); font-weight: 700; }
+  .sport { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-6); }
+  .sport__i { display: flex; flex-direction: column; gap: var(--sp-3); }
+  .sport__i h4 { font-size: var(--fs-body); font-weight: 500; }
+  .sport__r { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-caption); color: var(--fg-secondary); }
+  .sport__r b { font-family: var(--font-number); color: var(--ink); font-size: var(--fs-body-sm); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <img class="side__logo" src="ds/assets/logo-mono-white.svg" alt="Альянс Алтын">
+    <nav class="side__nav">
+      <div class="side__label">Руководитель</div>
+      <div class="side__item side__item--on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Обзор</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Карта комнат</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/></svg>Жильцы</div>
+    </nav>
+    <div class="side__user">Бакиев Кубан<small>Руководитель</small></div>
+  </aside>
+
+  <main class="main">
+    <div class="head">
+      <div>
+        <h1>Обзор лагерей</h1>
+        <div class="head__sub">Состояние на утро 10.12.2026 · Пионерский лагерь и Лагерь 2700</div>
+      </div>
+      <div class="head__actions"><span class="btn btn--outline btn--small">Выгрузить в Excel</span></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat stat--dark"><div class="stat__label">Проживает</div><div class="stat__value">511</div><div class="cap" style="color:var(--corp-light-gray)">509 сотрудников, 2 гостя</div></div>
+      <div class="stat"><div class="stat__label">Мест всего</div><div class="stat__value stat__value--ink">600</div><div class="cap">6 корпусов, 250 комнат</div></div>
+      <div class="stat stat--yellow"><div class="stat__label">Свободно</div><div class="stat__value">85</div><div class="cap">из них 49 в гостевом П4</div></div>
+      <div class="stat"><div class="stat__label">На ремонте</div><div class="stat__value stat__value--ink">4 <span class="stat__unit">места</span></div><div class="cap">П2-308, Л1-221</div></div>
+      <div class="stat"><div class="stat__label">Ждут решения коменданта</div><div class="stat__value stat__value--alarm">4</div><div class="cap">расселение на 12.12</div></div>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <div class="card__head"><span class="card__title">Заполненность корпусов</span><span class="cap">жёлтым занято, красным ремонт</span></div>
+        <table class="tbl">
+          <thead><tr><th>Корпус</th><th>Кто живёт</th><th class="r">Занято</th><th></th><th class="r">Свободно</th><th class="r">Ремонт</th></tr></thead>
+          <tbody>
+            <tr class="camp"><td colspan="2">Пионерский лагерь, 1800 м</td><td class="r num">284 из 350</td><td class="b"><div class="bar" style="background:var(--corp-white)"><span class="dark" style="width:81.1%"></span><span class="rep" style="width:.6%"></span></div></td><td class="r num">64</td><td class="r num">2</td></tr>
+            <tr><td class="code">П1</td><td>Инженеры и руководители</td><td class="r num">56 из 60</td><td class="b"><div class="bar"><span style="width:93.3%"></span></div></td><td class="r num">4</td><td class="r num muted">0</td></tr>
+            <tr><td class="code">П2</td><td>Фабрика, энергетика, ремонт</td><td class="r num">134 из 140</td><td class="b"><div class="bar"><span style="width:95.7%"></span><span class="rep" style="width:1.4%"></span></div></td><td class="r num">4</td><td class="r num">2</td></tr>
+            <tr><td class="code">П3</td><td>Транспорт, хозслужба; 2-й этаж женский</td><td class="r num">93 из 100</td><td class="b"><div class="bar"><span style="width:93%"></span></div></td><td class="r num">7</td><td class="r num muted">0</td></tr>
+            <tr><td class="code">П4</td><td>Гости и подрядчики</td><td class="r num">1 из 50</td><td class="b"><div class="bar"><span style="width:2%"></span></div></td><td class="r num">49</td><td class="r num muted">0</td></tr>
+            <tr class="camp"><td colspan="2">Лагерь 2700, 2700 м</td><td class="r num">227 из 250</td><td class="b"><div class="bar" style="background:var(--corp-white)"><span class="dark" style="width:90.8%"></span><span class="rep" style="width:.8%"></span></div></td><td class="r num">21</td><td class="r num">2</td></tr>
+            <tr><td class="code">Л1</td><td>Рудник, дневная смена</td><td class="r num">115 из 125</td><td class="b"><div class="bar"><span style="width:92%"></span><span class="rep" style="width:1.6%"></span></div></td><td class="r num">8</td><td class="r num">2</td></tr>
+            <tr><td class="code">Л2</td><td>Рудник, ночная смена</td><td class="r num">112 из 125</td><td class="b"><div class="bar"><span style="width:89.6%"></span></div></td><td class="r num">13</td><td class="r num muted">0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:var(--sp-6)">
+        <div class="card">
+          <div class="card__head"><span class="card__title">Нерешённые случаи</span><span class="badge badge--avariya badge--plain num">4</span></div>
+          <div class="ev"><span class="badge badge--pending">Решение</span><span>Закреплённое место в комнате на ремонте, П2-308</span></div>
+          <div class="ev"><span class="badge badge--pending">Решение</span><span>Кровать занята: сменщик не выехал, Л1-114</span></div>
+          <div class="ev"><span class="badge badge--pending">Решение</span><span>Сотрудница Лагеря 2700: женский этаж только в П3</span></div>
+          <div class="ev"><span class="badge badge--avariya">Нет места</span><span>Новый сотрудник, ИТР, дневная смена, П1</span></div>
+        </div>
+        <div class="card">
+          <div class="card__head"><span class="card__title">Ближайшие даты</span></div>
+          <div class="ev"><span class="ev__d">12.12</span><span>Пересменка: заезд 137, выезд 135. Выезжают 2 гостя</span></div>
+          <div class="ev"><span class="ev__d">14–19.12</span><span>П4: 50 гостей на 50 мест, запаса нет</span></div>
+          <div class="ev"><span class="ev__d">16.12</span><span>Следующая пересменка, список не загружен</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec"><span class="sec__t">Спорт за неделю, 03.12–09.12</span><span class="sec__line"><i class="cross"></i><i class="cross"></i><i class="cross"></i></span></div>
+    <div class="card">
+      <div class="sport">
+        <div class="sport__i"><h4>Фитнес-зал, Пионерский</h4>
+          <div class="sport__r"><div class="row"><span>Записей из мест</span><b>356 из 420</b></div><div class="bar"><span style="width:85%"></span></div></div>
+          <div class="sport__r"><div class="row"><span>Пришли</span><b>301</b></div><div class="bar"><span class="norma" style="width:72%"></span></div></div></div>
+        <div class="sport__i"><h4>Фитнес-зал, Лагерь 2700</h4>
+          <div class="sport__r"><div class="row"><span>Записей из мест</span><b>248 из 336</b></div><div class="bar"><span style="width:74%"></span></div></div>
+          <div class="sport__r"><div class="row"><span>Пришли</span><b>205</b></div><div class="bar"><span class="norma" style="width:61%"></span></div></div></div>
+        <div class="sport__i"><h4>Футбол</h4>
+          <div class="sport__r"><div class="row"><span>Записей из мест</span><b>81 из 88</b></div><div class="bar"><span style="width:92%"></span></div></div>
+          <div class="sport__r"><div class="row"><span>Пришли</span><b>74</b></div><div class="bar"><span class="norma" style="width:84%"></span></div></div></div>
+        <div class="sport__i"><h4>Волейбол</h4>
+          <div class="sport__r"><div class="row"><span>Записей из мест</span><b>44 из 56</b></div><div class="bar"><span style="width:79%"></span></div></div>
+          <div class="sport__r"><div class="row"><span>Пришли</span><b>39</b></div><div class="bar"><span class="norma" style="width:70%"></span></div></div></div>
+      </div>
+    </div>
+    <div class="foot">Заполненность корпусов посчитана по исходным данным кейса. Нерешённые случаи и спорт: условные данные.</div>
+  </main>
+</div>
+<script>document.documentElement.setAttribute("data-h",document.documentElement.scrollHeight)</script>
+</body>
+</html>

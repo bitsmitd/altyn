@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вахтовик: сообщить о поломке</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .kinds { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--sp-2); }
+  .kind { background: var(--corp-gray-100); border-radius: var(--radius-lg); padding: var(--sp-4) var(--sp-2); display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); font-size: var(--fs-caption); font-weight: 500; text-align: center; min-height: 92px; justify-content: center; }
+  .kind svg { color: var(--fg-secondary); }
+  .kind--on { background: var(--corp-yellow); }
+  .kind--on svg { color: var(--ink); }
+  .photo { display: grid; grid-template-columns: 96px 1fr; gap: var(--sp-3); align-items: stretch; }
+  .photo__img { border-radius: var(--radius-lg); height: 96px; background: linear-gradient(135deg, var(--corp-gray-300), var(--corp-gray-200)); position: relative; overflow: hidden; }
+  .photo__img::after { content: ""; position: absolute; left: 18px; right: 18px; top: 22px; bottom: 30px; border-radius: 4px; background: var(--ink); opacity: .78; }
+  .photo__img::before { content: ""; position: absolute; left: 40px; right: 40px; bottom: 20px; height: 6px; background: var(--ink); opacity: .78; z-index: 1; }
+  .photo__add { border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--corp-gray-300); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1); font-size: var(--fs-caption); color: var(--fg-secondary); }
+  .room { display: flex; align-items: center; justify-content: space-between; background: var(--corp-gray-100); border-radius: var(--radius-lg); padding: var(--sp-3) var(--sp-4); }
+  .room b { font-family: var(--font-number); font-size: var(--fs-h4); }
+  .track { display: flex; flex-direction: column; gap: 0; }
+  .track__i { display: grid; grid-template-columns: 24px 1fr; gap: var(--sp-3); font-size: var(--fs-body-sm); padding-bottom: var(--sp-4); position: relative; }
+  .track__i::before { content: ""; position: absolute; left: 11px; top: 24px; bottom: 0; width: 2px; background: var(--corp-gray-200); }
+  .track__i:last-child { padding-bottom: 0; } .track__i:last-child::before { display: none; }
+  .track__d { width: 24px; height: 24px; border-radius: 50%; background: var(--corp-gray-200); display: inline-flex; align-items: center; justify-content: center; color: var(--corp-white); }
+  .track__i--done .track__d { background: var(--status-norma); }
+  .track__i--done::before { background: var(--status-norma); }
+  .track__i--now .track__d { background: var(--corp-yellow); color: var(--ink); }
+  .track__i--wait { color: var(--corp-gray-400); }
+  .req { background: var(--corp-gray-100); border-radius: var(--radius-lg); padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-4); }
+  .msg { background: var(--corp-yellow-soft); border-radius: var(--radius-lg); padding: var(--sp-4); font-size: var(--fs-body-sm); line-height: 1.4; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="stage__head">
+    <div>
+      <div class="aa-label" style="margin-bottom:var(--sp-3)">Вахтовик · телефон</div>
+      <div class="stage__title">Сообщить о поломке: три нажатия, без текста</div>
+    </div>
+    <img src="ds/assets/logo-color-black.svg" alt="Альянс Алтын">
+  </div>
+  <div class="sec"><span class="sec__t">Так попросили сами работники: значки вместо текста</span><span class="sec__line"><i class="cross"></i><i class="cross"></i><i class="cross"></i></span></div>
+
+  <div class="phones">
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="phone__bar"><img src="ds/assets/logo-color-black.svg" alt=""><span class="phone__r"><span class="lang"><span>КЫР</span><span class="on">РУС</span></span><span class="avatar">ЧД</span></span></div>
+        <div class="phone__body">
+          <div>
+            <h2>Что сломалось?</h2>
+            <div class="cap" style="margin-top:var(--sp-1)">Выберите вид поломки. Писать ничего не нужно</div>
+          </div>
+          <div class="room"><span><span class="cap">Ваша комната</span><br><b>П1-201</b></span><span class="link" style="font-size:var(--fs-caption)">Другое место</span></div>
+          <div class="kinds">
+            <div class="kind"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C7 9.500 9 7 12 3z"/></svg>Сантехника</div>
+            <div class="kind"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L5 13h6l-1 9 8-11h-6z"/></svg>Электрика</div>
+            <div class="kind kind--on"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 21h8M12 17v4"/></svg>Техника</div>
+            <div class="kind"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6M3 15h18M5 10V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M5 18v2M19 18v2"/></svg>Мебель</div>
+            <div class="kind"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M12 4v16M17 4v16M4 8h16M4 16h16"/></svg>Отопление</div>
+            <div class="kind"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>Другое</div>
+          </div>
+          <div>
+            <div class="cap" style="margin-bottom:var(--sp-2)">Фото — по желанию</div>
+            <div class="photo">
+              <div class="photo__img"></div>
+              <div class="photo__add"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Ещё фото</div>
+            </div>
+          </div>
+          <div class="field"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Пара слов — голосом или текстом</div>
+          <span class="btn btn--primary btn--block" style="margin-top:auto">Отправить коменданту</span>
+        </div>
+        <div class="phone__nav">
+          <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>Главная</div>
+          <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 7v10M3 10v4M18 7v10M21 10v4M6 12h12"/></svg>Спорт</div>
+          <div class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.500 6.500a4 4 0 0 0-5 5L4 17v3h3l5.500-5.500a4 4 0 0 0 5-5L15 12l-3-3z"/></svg>Поломка</div>
+        </div>
+      </div>
+      <div class="note">Комната подставлена сама: система знает, где человек живёт. Вид поломки — крупной кнопкой, фото и слова необязательны.</div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="phone__bar"><img src="ds/assets/logo-color-black.svg" alt=""><span class="phone__r"><span class="lang"><span>КЫР</span><span class="on">РУС</span></span><span class="avatar">ЧД</span></span></div>
+        <div class="phone__body">
+          <div>
+            <h2>Мои заявки</h2>
+            <div class="cap" style="margin-top:var(--sp-1)">Видно, что с заявкой происходит сейчас</div>
+          </div>
+          <div class="msg"><b style="font-weight:500">Мастер придёт сегодня до 18:00.</b><br>Хозслужба приняла заявку по комнате П1-201.</div>
+          <div class="req">
+            <div class="row"><span><b style="font-weight:500">Техника · не работает телевизор</b><br><span class="cap">П1-201 · отправлено сегодня в 07:42</span></span><span class="badge badge--pending">В работе</span></div>
+            <div class="track">
+              <div class="track__i track__i--done"><span class="track__d"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span><span>Отправлена коменданту<br><span class="cap num">07:42</span></span></div>
+              <div class="track__i track__i--now"><span class="track__d"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/></svg></span><span><b style="font-weight:500">Передана в хозслужбу</b><br><span class="cap num">08:05 · комендант Абдылдаев Р.</span></span></div>
+              <div class="track__i track__i--wait"><span class="track__d"></span><span>Устранена</span></div>
+            </div>
+          </div>
+          <div class="req">
+            <div class="row"><span><b style="font-weight:500">Сантехника · течёт кран</b><br><span class="cap">П1-201 · 14.12</span></span><span class="badge badge--norma">Устранена</span></div>
+            <div class="row" style="font-size:var(--fs-body-sm)"><span class="muted">Всё в порядке?</span><span style="display:flex;gap:var(--sp-2)"><span class="btn btn--inverted btn--small">Да</span><span class="btn btn--outline btn--small">Нет, снова</span></span></div>
+          </div>
+          <span class="btn btn--outline btn--block" style="margin-top:auto">Сообщить о новой поломке</span>
+        </div>
+        <div class="phone__nav">
+          <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>Главная</div>
+          <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 7v10M3 10v4M18 7v10M21 10v4M6 12h12"/></svg>Спорт</div>
+          <div class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.500 6.500a4 4 0 0 0-5 5L4 17v3h3l5.500-5.500a4 4 0 0 0 5-5L15 12l-3-3z"/></svg>Поломка</div>
+        </div>
+      </div>
+      <div class="note">Работник видит путь заявки и получает сообщение, когда её передали в службу. После ремонта подтверждает одним нажатием.</div>
+    </div>
+  </div>
+  <div class="foot">Данные в макете условные.</div>
+</div>
+<script>document.documentElement.setAttribute("data-h",document.documentElement.scrollHeight)</script>
+</body>
+</html>

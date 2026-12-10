@@ -1,0 +1,55 @@
+# Запуск одной командой:  docker compose up --build
+# После запуска откройте http://localhost:8080 (с телефона в той же сети: http://<адрес-компьютера>:8080)
+# Для записи голоса с телефона: https://<адрес-компьютера>:8443 (браузер один раз спросит про сертификат)
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: camp
+      POSTGRES_USER: camp
+      POSTGRES_PASSWORD: camp
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U camp -d camp"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/camp
+      DB_USER: camp
+      DB_PASSWORD: camp
+      APP_DATA_DIR: /app/data
+      # Необязательно, для своих справочников. Дата начала по умолчанию берётся из имени файла «заселение_на_ДД.ММ.ГГГГ.csv».
+      APP_INITIAL_DATE: ${APP_INITIAL_DATE:-}
+      APP_GUEST_BUILDINGS: ${APP_GUEST_BUILDINGS:-П4}
+      # ИИ-режим необязателен. Значения берутся из файла .env рядом с этим файлом (в репозиторий он не попадает).
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Необязательно: с ним комендант создаёт Google Таблицу из списка одной кнопкой
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      # Локальная расшифровка голосовых (необязательна): сервер запускается командой ai/start-voice.sh на этом же компьютере.
+      # Если он не запущен, голосовые просто прослушиваются.
+      STT_URL: ${STT_URL:-http://host.docker.internal:8178}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Исходные данные (справочники CSV). Можно заменить файлы и нажать «Сбросить» в журнале правок.
+      - ./data:/app/data:ro
+    ports:
+      - "${APP_PORT:-8080}:8080"
+      # Защищённый вход: нужен, чтобы с телефона работал микрофон
+      - "${APP_HTTPS_PORT:-8443}:8443"
+
+volumes:
+  dbdata:

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Роли и экраны</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .stage { gap: var(--sp-6); }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4); align-items: stretch; }
+  .role { background: var(--corp-white); border-radius: var(--radius-card); padding: var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-4); }
+  .role--main { background: var(--ink); color: var(--corp-white); }
+  .role__ic { width: 48px; height: 48px; border-radius: var(--radius-md); background: var(--corp-yellow); color: var(--ink); display: flex; align-items: center; justify-content: center; }
+  .role h3 { margin: 0; font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight: 500; }
+  .role__dev { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-caption); color: var(--fg-secondary); }
+  .role--main .role__dev, .role--main .cap { color: var(--corp-light-gray); }
+  .role__goal { font-size: var(--fs-body-sm); line-height: 1.45; }
+  .role ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .role li { display: flex; gap: var(--sp-3); align-items: baseline; padding: var(--sp-3) 0; border-top: 1px solid var(--corp-gray-200); font-size: var(--fs-body-sm); line-height: 1.35; }
+  .role--main li { border-top-color: var(--border-inverted); }
+  .role li i { font-style: normal; font-family: var(--font-number); font-size: var(--fs-caption); color: var(--corp-orange); flex: none; width: 18px; }
+  .role--main li i { color: var(--corp-yellow); }
+  .role li small { display: block; font-size: var(--fs-caption); color: var(--fg-secondary); margin-top: 2px; }
+  .role--main li small { color: var(--corp-light-gray); }
+  .role__ft { margin-top: auto; font-size: var(--fs-caption); color: var(--fg-secondary); border-left: 2px solid var(--corp-orange); padding-left: var(--sp-3); line-height: 1.4; }
+  .role--main .role__ft { color: var(--corp-light-gray); border-left-color: var(--corp-yellow); }
+  .flow { background: var(--corp-white); border-radius: var(--radius-card); padding: var(--sp-6); display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-6); }
+  .flow__i { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-body-sm); line-height: 1.45; position: relative; }
+  .flow__i b { font-weight: 500; font-size: var(--fs-body); }
+  .flow__i span { color: var(--fg-secondary); }
+  .flow__i .flow__n { font-family: var(--font-number); font-weight: 700; color: var(--corp-orange); font-size: var(--fs-h4); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="stage__head">
+    <div>
+      <div class="aa-label" style="margin-bottom:var(--sp-3)">Одна система · четыре роли</div>
+      <div class="stage__title">Кто что видит: у каждой роли свой набор экранов</div>
+    </div>
+    <img src="ds/assets/logo-color-black.svg" alt="Альянс Алтын">
+  </div>
+  <div class="sec"><span class="sec__t">Вход без пароля: выбор роли на первой странице</span><span class="sec__line"><i class="cross"></i><i class="cross"></i><i class="cross"></i></span></div>
+
+  <div class="grid">
+    <div class="role role--main">
+      <span class="role__ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg></span>
+      <div><h3>Комендант</h3><span class="role__dev">компьютер · главный пользователь</span></div>
+      <div class="role__goal">Расселяет людей и отвечает за то, кто где живёт.</div>
+      <ul>
+        <li><i>1</i><span>Расселение<small>список Excel → предпросмотр → применение</small></span></li>
+        <li><i>2</i><span>Карта комнат<small>корпуса, этажи, свободные места, ремонт</small></span></li>
+        <li><i>3</i><span>Жильцы<small>поиск, карточка, история, переселение</small></span></li>
+        <li><i>4</i><span>Поломки<small>заявки с рекомендацией службы</small></span></li>
+        <li><i>5</i><span>Журнал правок<small>кто, когда и что изменил</small></span></li>
+      </ul>
+      <div class="role__ft">Помощник с голосом доступен на всех экранах. Макеты 01, 02, 07, 09.</div>
+    </div>
+
+    <div class="role">
+      <span class="role__ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg></span>
+      <div><h3>Вахтовик</h3><span class="role__dev">телефон · около 500 человек на вахте</span></div>
+      <div class="role__goal">Узнаёт, где живёт, и записывается на спорт.</div>
+      <ul>
+        <li><i>1</i><span>Главная<small>моё место, даты вахты, сменщик, соседи</small></span></li>
+        <li><i>2</i><span>Спорт<small>расписание своего лагеря, запись и отмена</small></span></li>
+        <li><i>3</i><span>Поломка<small>вид поломки кнопкой, фото, путь заявки</small></span></li>
+      </ul>
+      <div class="role__ft">Кыргызча или русский. Ничего не вводит, кроме выбора. Макеты 03, 06.</div>
+    </div>
+
+    <div class="role">
+      <span class="role__ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"><path d="M6 7v10M3 10v4M18 7v10M21 10v4M6 12h12"/></svg></span>
+      <div><h3>Инструктор</h3><span class="role__dev">телефон · три инструктора</span></div>
+      <div class="role__goal">Знает, кто придёт, и отмечает, кто пришёл.</div>
+      <ul>
+        <li><i>1</i><span>Занятия на день<small>время, объект, сколько записалось</small></span></li>
+        <li><i>2</i><span>Список занятия<small>отметка «пришёл / нет» одним нажатием</small></span></li>
+        <li><i>3</i><span>Без записи<small>добавить по табельному, пока есть места</small></span></li>
+      </ul>
+      <div class="role__ft">Видит только свои объекты. Макет 04.</div>
+    </div>
+
+    <div class="role">
+      <span class="role__ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span>
+      <div><h3>Руководитель</h3><span class="role__dev">компьютер · только просмотр</span></div>
+      <div class="role__goal">Видит оба лагеря целиком и заранее узнаёт о нехватке мест.</div>
+      <ul>
+        <li><i>1</i><span>Обзор и графики<small>заполненность, загрузка по дням вперёд, спорт, поломки</small></span></li>
+        <li><i>2</i><span>Карта комнат<small>без права менять</small></span></li>
+        <li><i>3</i><span>Жильцы<small>поиск и история</small></span></li>
+      </ul>
+      <div class="role__ft">Выгрузка в Excel. Макеты 05, 08.</div>
+    </div>
+  </div>
+
+  <div class="sec"><span class="sec__t">Как роли связаны</span><span class="sec__line"><i class="cross"></i><i class="cross"></i><i class="cross"></i></span></div>
+  <div class="flow">
+    <div class="flow__i"><span class="flow__n">1</span><b>Комендант применил расселение</b><span>Вахтовик открывает телефон и видит своё место. Если его переселили, приходит сообщение.</span></div>
+    <div class="flow__i"><span class="flow__n">2</span><b>Вахтовик записался на футбол</b><span>У инструктора в списке занятия появляется фамилия. Счётчик мест уменьшается у всех.</span></div>
+    <div class="flow__i"><span class="flow__n">3</span><b>Вахтовик сообщил о поломке</b><span>Заявка у коменданта с рекомендацией службы. Если жить нельзя, комната закрывается и жильцы переселяются.</span></div>
+    <div class="flow__i"><span class="flow__n">4</span><b>Руководитель открыл обзор</b><span>Всё перечисленное уже в графиках: кто где живёт, где не хватит мест, как ходят на спорт.</span></div>
+  </div>
+  <div class="foot">Роль мастера службы — следующий этап: в прототипе заявку ведёт комендант.</div>
+</div>
+<script>document.documentElement.setAttribute("data-h",document.documentElement.scrollHeight)</script>
+</body>
+</html>

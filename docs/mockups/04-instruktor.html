@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Инструктор: отметка посещения</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .mini { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--sp-2); }
+  .mini div { background: var(--corp-gray-100); border-radius: var(--radius-md); padding: var(--sp-3); }
+  .mini b { display: block; font-family: var(--font-number); font-weight: 700; font-size: var(--fs-h3); line-height: 1; margin-top: var(--sp-2); }
+  .mini .y { background: var(--corp-yellow-soft); }
+  .who { display: flex; align-items: center; gap: var(--sp-3); padding: 10px 0; border-bottom: 1px solid var(--corp-gray-200); font-size: var(--fs-body-sm); }
+  .who:last-child { border-bottom: 0; }
+  .who span:nth-child(2) { flex: 1; }
+  .who .num { color: var(--fg-secondary); font-size: var(--fs-caption); }
+  .back { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-body-sm); color: var(--fg-secondary); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="stage__head">
+    <div>
+      <div class="aa-label" style="margin-bottom:var(--sp-3)">Инструктор · телефон</div>
+      <div class="stage__title">Занятия на сегодня и отметка посещения</div>
+    </div>
+    <img src="ds/assets/logo-color-black.svg" alt="Альянс Алтын">
+  </div>
+  <div class="sec"><span class="sec__t">Суббота, 19.12.2026, 20:40</span><span class="sec__line"><i class="cross"></i><i class="cross"></i><i class="cross"></i></span></div>
+
+  <div class="phones">
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="phone__bar"><img src="ds/assets/logo-color-black.svg" alt=""><span class="avatar">ОМ</span></div>
+        <div class="phone__body">
+          <div>
+            <h2>Занятия сегодня</h2>
+            <div class="cap" style="margin-top:var(--sp-1)">Осмонов Медер · Фитнес-зал, Пионерский лагерь</div>
+          </div>
+          <div class="mini">
+            <div><span class="cap">Занятий</span><b>3</b></div>
+            <div><span class="cap">Записано</span><b>54</b></div>
+            <div class="y"><span class="cap">Пришло</span><b>40</b></div>
+          </div>
+          <div class="slot">
+            <div class="row"><div><div class="slot__time">06:00–07:30</div><div class="slot__name" style="margin-top:var(--sp-2)">Свободное посещение</div></div><span class="badge badge--neutral">Завершено</span></div>
+            <div class="row cap"><span>Записано <b class="num" style="color:var(--ink)">14</b> из 20</span><span>Пришло <b class="num" style="color:var(--ink)">12</b></span></div>
+          </div>
+          <div class="slot">
+            <div class="row"><div><div class="slot__time">17:00–19:00</div><div class="slot__name" style="margin-top:var(--sp-2)">Свободное посещение</div></div><span class="badge badge--neutral">Завершено</span></div>
+            <div class="row cap"><span>Записано <b class="num" style="color:var(--ink)">20</b> из 20</span><span>Пришло <b class="num" style="color:var(--ink)">17</b></span></div>
+          </div>
+          <div class="slot slot--mine">
+            <div class="row"><div><div class="slot__time">20:30–22:30</div><div class="slot__name" style="margin-top:var(--sp-2)">Свободное посещение</div></div><span class="badge badge--norma">Идёт</span></div>
+            <div class="row cap"><span>Записано <b class="num" style="color:var(--ink)">20</b> из 20</span><span>Отмечено <b class="num" style="color:var(--ink)">11</b></span></div>
+            <span class="btn btn--primary btn--small btn--block">Отметить пришедших</span>
+          </div>
+        </div>
+        <div class="phone__nav">
+          <div class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Сегодня</div>
+          <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Расписание</div>
+          <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Посещаемость</div>
+        </div>
+      </div>
+      <div class="note">Инструктор видит только свои объекты и занятия текущего дня.</div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="phone__bar"><span class="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Занятия</span><span class="badge badge--norma">Идёт</span></div>
+        <div class="phone__body">
+          <div>
+            <h2>Фитнес-зал, <span class="num">20:30–22:30</span></h2>
+            <div class="cap" style="margin-top:var(--sp-1)">Свободное посещение · лимит 20 мест</div>
+          </div>
+          <div class="mini">
+            <div><span class="cap">Записано</span><b>20</b></div>
+            <div class="y"><span class="cap">Пришло</span><b>11</b></div>
+            <div><span class="cap">Не отмечено</span><b>9</b></div>
+          </div>
+          <div class="field"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>ФИО или табельный номер</div>
+          <div style="flex:1;overflow:hidden">
+            <div class="who"><span class="check check--on"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span>Волков Николай</span><span class="num">1013</span></div>
+            <div class="who"><span class="check check--on"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span>Исаев Эрлан</span><span class="num">1227</span></div>
+            <div class="who"><span class="check"></span><span>Кадыров Чынгыз</span><span class="num">1027</span></div>
+            <div class="who"><span class="check check--on"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span>Морозов Павел</span><span class="num">1230</span></div>
+            <div class="who"><span class="check"></span><span>Мырзаканов Суйунбек</span><span class="num">1009</span></div>
+            <div class="who"><span class="check check--on"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span>Петров Андрей</span><span class="num">1007</span></div>
+            <div class="who"><span class="check check--on"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span>Райымбеков Жыргалбек</span><span class="num">1231</span></div>
+            <div class="who"><span class="check"></span><span>Эсенгулов Бектур</span><span class="num">1229</span></div>
+            <div class="who"><span class="check check--on"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><span>Абдыкадыров Эрмек</span><span class="num">1015</span></div>
+          </div>
+          <div class="cap" style="text-align:center">Прийти без записи нельзя: все 20 мест заняты.</div>
+          <span class="btn btn--primary btn--block">Сохранить отметки</span>
+        </div>
+      </div>
+      <div class="note">Отметка по списку записавшихся. Если места остались, инструктор может добавить пришедшего без записи.</div>
+    </div>
+  </div>
+</div>
+<script>document.documentElement.setAttribute("data-h",document.documentElement.scrollHeight)</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Комендант: голосовой помощник и заявки о поломках</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .cmd { background: var(--ink); color: var(--corp-white); border-radius: var(--radius-card); padding: var(--sp-5) var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-4); }
+  .cmd__row { display: flex; align-items: center; gap: var(--sp-4); }
+  .mic { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--corp-yellow); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 8px rgba(252, 176, 24, .22), 0 0 0 16px rgba(252, 176, 24, .1); }
+  .cmd__text { flex: 1; font-size: var(--fs-h4); line-height: 1.3; }
+  .cmd__text small { display: block; font-size: var(--fs-caption); color: var(--corp-light-gray); margin-bottom: var(--sp-1); text-transform: uppercase; letter-spacing: .06em; }
+  .wave { display: inline-flex; align-items: center; gap: 3px; height: 28px; flex: none; }
+  .wave i { width: 3px; border-radius: 2px; background: var(--corp-yellow); }
+  .ctx { flex: none; font-size: var(--fs-caption); border-radius: var(--radius-pill); padding: var(--sp-2) var(--sp-3); background: rgba(255,255,255,.1); color: var(--corp-white); white-space: nowrap; }
+  .ctx b { color: var(--corp-yellow); font-weight: 500; }
+  .fab { position: fixed; right: var(--sp-8); bottom: var(--sp-8); display: flex; align-items: center; gap: var(--sp-3); background: var(--ink); color: var(--corp-white); border-radius: var(--radius-pill); padding: var(--sp-2) var(--sp-5) var(--sp-2) var(--sp-2); font-size: var(--fs-body-sm); box-shadow: var(--shadow-lg); }
+  .fab i { width: 44px; height: 44px; border-radius: 50%; background: var(--corp-yellow); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; }
+  .fab small { display: block; font-size: var(--fs-caption); color: var(--corp-light-gray); }
+  .chips { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+  .chip { font-size: var(--fs-caption); border-radius: var(--radius-pill); padding: var(--sp-2) var(--sp-3); box-shadow: inset 0 0 0 1px var(--border-inverted); color: var(--text-tertiary); white-space: nowrap; }
+  .cols { display: grid; grid-template-columns: 1fr 400px; gap: var(--sp-6); align-items: start; }
+  .got { display: flex; align-items: center; gap: var(--sp-3); background: var(--corp-yellow-soft); border-radius: var(--radius-lg); padding: var(--sp-4); font-size: var(--fs-body-sm); margin-bottom: var(--sp-4); }
+  .got b { font-weight: 500; }
+  .tbl td small { display: block; color: var(--fg-secondary); font-size: var(--fs-caption); margin-top: 2px; }
+  .acts { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-4); margin-top: var(--sp-5); }
+  .req__top { display: flex; gap: var(--sp-3); }
+  .req__ph { flex: none; width: 56px; height: 56px; border-radius: var(--radius-md); background: linear-gradient(135deg, var(--corp-gray-300), var(--corp-gray-200)); position: relative; overflow: hidden; }
+  .req__ph::after { content: ""; position: absolute; inset: 12px 10px 16px; border-radius: 3px; background: var(--ink); opacity: .75; }
+  .rec { font-size: var(--fs-caption); color: var(--fg-secondary); line-height: 1.4; }
+  .rec svg { vertical-align: -3px; margin-right: var(--sp-1); }
+  .rec b { color: var(--ink); font-weight: 500; }
+  .rec svg { color: var(--corp-orange); flex: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <img class="side__logo" src="ds/assets/logo-mono-white.svg" alt="Альянс Алтын">
+    <nav class="side__nav">
+      <div class="side__label">Комендант</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>Расселение</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Карта комнат</div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/></svg>Жильцы</div>
+      <div class="side__item side__item--on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.500 6.500a4 4 0 0 0-5 5L4 17v3h3l5.500-5.500a4 4 0 0 0 5-5L15 12l-3-3z"/></svg>Поломки <span class="cnt">3</span></div>
+      <div class="side__item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>Журнал правок</div>
+    </nav>
+    <div class="side__user">Абдылдаев Руслан<small>Комендант · Пионерский лагерь</small></div>
+  </aside>
+
+  <main class="main">
+    <div class="head">
+      <div>
+        <h1>Помощник коменданта</h1>
+        <div class="head__sub">Доступен на всех экранах: можно напечатать, можно сказать. Понимает, какую комнату или человека вы открыли</div>
+      </div>
+    </div>
+
+    <div class="cmd">
+      <div class="cmd__row">
+        <span class="mic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+        <div class="cmd__text"><small>Слушаю</small>«Закрой эту комнату на ремонт, прорвало трубу»</div>
+        <span class="ctx">Вы смотрите: <b>комната П2-214</b></span>
+        <span class="wave"><i style="height:8px"></i><i style="height:18px"></i><i style="height:28px"></i><i style="height:14px"></i><i style="height:22px"></i><i style="height:10px"></i><i style="height:20px"></i><i style="height:6px"></i></span>
+      </div>
+      <div class="chips">
+        <span class="chip">Найди Иванова</span><span class="chip">Кто живёт в П2-310</span><span class="chip">Сколько свободных мест в Л1</span><span class="chip">Пересели 1003 в П1-117</span><span class="chip">Покажи заявки о поломках</span><span class="chip">Кто выезжает завтра</span>
+      </div>
+    </div>
+
+    <div class="cols">
+      <div class="card">
+        <div class="got"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg><span><b>Понял: закрыть комнату П2-214 на ремонт. Причина: прорвало трубу.</b> Данные ещё не изменены. Ниже то, что произойдёт после подтверждения.</span></div>
+        <div class="card__head"><div class="card__title">Куда переедут жильцы</div><span class="badge badge--norma">Места подобраны по правилам</span></div>
+        <table class="tbl">
+          <thead><tr><th>Место</th><th>Кого касается</th><th>Новое место</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td class="place">П2-214-1</td><td>Соколов Николай<small>Сменщик Шаршенов Нурсултан · на межвахте</small></td><td class="place">П2-310-1</td><td class="why">Свой корпус, пустая комната, ей назначена ночная смена</td></tr>
+            <tr><td class="place">П2-214-2</td><td>Никитин Дмитрий<small>Сменщик Токтогулов Бекжан · на межвахте</small></td><td class="place">П2-310-2</td><td class="why">Свой корпус, комната ночной смены</td></tr>
+            <tr class="warn"><td class="place">П2-214-3</td><td>Жээнбеков Эрлан<small>Сменщик Мырзаканов Айбек · на межвахте</small></td><td class="muted">нет</td><td class="why">В П2 мест ночной смены больше нет. Варианты: П3-115-2, резерв П4-107-1</td></tr>
+          </tbody>
+        </table>
+        <div class="acts">
+          <span class="cap">Шестеро получат сообщение на телефон. Запись попадёт в журнал правок от вашего имени.</span>
+          <span style="display:flex;gap:var(--sp-3);flex:none"><span class="btn btn--outline btn--small">Отмена</span><span class="btn btn--primary btn--small">Подтвердить</span></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__head"><div class="card__title">Заявки о поломках</div><span class="badge badge--avariya badge--plain num">3</span></div>
+        <div class="case">
+          <div class="req__top"><span class="req__ph"></span><div style="flex:1">
+            <div class="case__top"><span class="case__name">Техника · телевизор</span><span class="case__meta num">07:42</span></div>
+            <div class="case__meta">П1-201 · Чотонов Данияр</div></div></div>
+          <div class="rec"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Рекомендация: <b>хозслужба</b></div>
+          <div class="case__actions"><span class="btn btn--inverted btn--small">Передать в хозслужбу</span><span class="btn btn--outline btn--small">Другая служба</span></div>
+        </div>
+        <div class="case case--alarm">
+          <div class="req__top"><span class="req__ph"></span><div style="flex:1">
+            <div class="case__top"><span class="case__name">Сантехника · прорвало трубу</span><span class="case__meta num">06:15</span></div>
+            <div class="case__meta">П2-214 · Соколов Николай</div></div></div>
+          <div class="rec"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Рекомендация: <b>ремонтная служба</b>, жить в комнате нельзя</div>
+          <div class="case__actions"><span class="btn btn--inverted btn--small">Закрыть и переселить</span><span class="btn btn--outline btn--small">Передать</span></div>
+        </div>
+        <div class="case">
+          <div class="req__top"><div style="flex:1">
+            <div class="case__top"><span class="case__name">Электрика · не горит свет</span><span class="case__meta num">вчера</span></div>
+            <div class="case__meta">Л1-118 · Асанов Мирлан · без фото</div></div></div>
+          <div class="rec"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Передана: <b>энергетика</b> · ждёт мастера</div>
+          <div class="case__actions"><span class="btn btn--outline btn--small">Отметить «Устранена»</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="fab"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i><span>Помощник слушает<small>кнопка закреплена на всех экранах</small></span></div>
+    <div class="foot">Данные в макете условные. Помощник понимает набор команд и ничего не меняет без подтверждения.</div>
+  </main>
+</div>
+<script>document.documentElement.setAttribute("data-h",document.documentElement.scrollHeight)</script>
+</body>
+</html>
